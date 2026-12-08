@@ -1,0 +1,42 @@
+name: Beta test report
+description: How Hitchwise works on your PC. One report per PC, even when everything works.
+labels: [beta]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! Reports from AMD and Intel graphics, laptops, Windows 10 and non-English Windows help most.
+        In Hitchwise, open **Settings → About → Copy diagnostics** and paste it below. It lists versions, hardware,
+        permissions and what works on your PC, but not your name or files.
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Settings → About → Copy diagnostics, then paste here.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What worked
+      description: Tick what you tried and saw working. Leave the rest unticked and say why below.
+      options:
+        - label: Installed and started without problems
+        - label: CPU and GPU temperatures, loads and clocks look right (the GPU card shows your real graphics card)
+        - label: FPS, lows and the frame-time graph in a game
+        - label: The bottleneck check made sense
+        - label: In-game overlay (borderless or windowed game)
+        - label: FPS cap from a game's profile (NVIDIA) held in the game
+        - label: Instant replay saved a playable clip with sound
+        - label: "Tuning (admin): a fan curve or offset applied, reverted without Keep, and Reset to stock worked"
+  - type: textarea
+    id: problems
+    attributes:
+      label: What didn't work, or looked wrong
+      description: The game, what you did, and what Hitchwise showed. Screenshots help.
+  - type: input
+    id: games
+    attributes:
+      label: Games you played with it
+      placeholder: Cyberpunk 2077, CS2, Fortnite
