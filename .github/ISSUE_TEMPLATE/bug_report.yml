@@ -1,17 +1,17 @@
 name: Bug report
-description: Something in Hitchwise doesn't work or shows a wrong value.
+description: Something in FrameCulprit doesn't work or shows a wrong value.
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. In Hitchwise, open **Settings → About → Copy diagnostics** and paste the result below.
+        Thanks for reporting. In FrameCulprit, open **Settings → About → Copy diagnostics** and paste the result below.
         It lists versions, hardware and permissions, and the last crash, but not your name or files.
   - type: textarea
     id: what
     attributes:
       label: What happened?
-      description: What did you expect, and what did Hitchwise do instead?
+      description: What did you expect, and what did FrameCulprit do instead?
     validations:
       required: true
   - type: textarea
