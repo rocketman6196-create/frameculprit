@@ -4,8 +4,7 @@
 health, what causes each stutter, which background apps cost you frames, and what to change. Free, for Windows 10
 and 11.
 
-**It never injects into games.** Hitchwise reads only from Windows and your hardware sensors, so anti-cheat
-systems have nothing to flag.
+**It never injects into games.** Hitchwise reads only from Windows and your hardware sensors.
 
 **Website:** [rocketman6196-create.github.io/hitchwise](https://rocketman6196-create.github.io/hitchwise/)
 
@@ -36,9 +35,8 @@ No account, no ads, no telemetry. Hitchwise connects to the internet for only tw
 ## Report a problem
 
 In Hitchwise, open Settings → About → **Copy diagnostics**, then
-[open a bug report](https://github.com/rocketman6196-create/hitchwise/issues/new/choose) (there are
-also forms for beta test reports and anti-cheat results) and paste
-them. Diagnostics list versions, hardware and permissions, and the last crash, but not your name or files.
+[open a bug report](https://github.com/rocketman6196-create/hitchwise/issues/new/choose) (there is
+also a form for beta test reports) and paste them. Diagnostics list versions, hardware and permissions, and the last crash, but not your name or files.
 
 ## Price
 
