@@ -6,7 +6,7 @@ and 11.
 
 **It never injects into games.** Hitchwise reads only from Windows and your hardware sensors.
 
-**Website:** [rocketman6196-create.github.io/hitchwise](https://rocketman6196-create.github.io/hitchwise/)
+**Website:** [hitchwise.pages.dev](https://hitchwise.pages.dev/)
 
 ## Download
 
@@ -44,5 +44,4 @@ Hitchwise is free: no account, no ads, no paid tier.
 
 ---
 
-This repository holds the installers, the release notes and the website (the `gh-pages` branch). Hitchwise's
-licence and the third-party licences it ships with are in `THIRD-PARTY-LICENSES.txt` in the install folder.
+This repository holds the installers and the release notes. Hitchwise's licence and the third-party licences it ships with are in `THIRD-PARTY-LICENSES.txt` in the install folder.
