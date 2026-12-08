@@ -1,12 +1,12 @@
 name: Beta test report
-description: How Hitchwise works on your PC. One report per PC, even when everything works.
+description: How FrameCulprit works on your PC. One report per PC, even when everything works.
 labels: [beta]
 body:
   - type: markdown
     attributes:
       value: |
         Thanks for testing! Reports from AMD and Intel graphics, laptops, Windows 10 and non-English Windows help most.
-        In Hitchwise, open **Settings → About → Copy diagnostics** and paste it below. It lists versions, hardware,
+        In FrameCulprit, open **Settings → About → Copy diagnostics** and paste it below. It lists versions, hardware,
         permissions and what works on your PC, but not your name or files.
   - type: textarea
     id: diagnostics
@@ -34,7 +34,7 @@ body:
     id: problems
     attributes:
       label: What didn't work, or looked wrong
-      description: The game, what you did, and what Hitchwise showed. Screenshots help.
+      description: The game, what you did, and what FrameCulprit showed. Screenshots help.
   - type: input
     id: games
     attributes:
