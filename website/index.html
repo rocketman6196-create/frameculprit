@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://api.github.com; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>FrameCulprit: know why your game stutters</title>
+    <meta
+      name="description"
+      content="Free Windows app that shows FPS, 1% lows and frame times, and explains what holds your game back: CPU, GPU, heat, VRAM, background apps or network. Never injects into games."
+    />
+    <meta name="theme-color" content="#0b0c0e" />
+    <link rel="canonical" href="https://frameculprit.pages.dev/" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FrameCulprit" />
+    <meta property="og:url" content="https://frameculprit.pages.dev/" />
+    <meta property="og:title" content="FrameCulprit: know why your game stutters" />
+    <meta property="og:description" content="FPS, 1% lows and frame times, plus what's holding your game back. Free for Windows. Never injects into games." />
+    <meta property="og:image" content="https://frameculprit.pages.dev/assets/img/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="assets/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/site.css" />
+    <script src="assets/site.js" defer></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "FrameCulprit",
+        "description": "Shows FPS, 1% lows and frame times, and explains what holds your game back. Never injects into games.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Windows 10, Windows 11",
+        "url": "https://frameculprit.pages.dev/",
+        "downloadUrl": "https://github.com/rocketman6196-create/frameculprit/releases/latest/download/FrameCulprit-setup.exe",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="./">
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 18h8.5l3-10 4.5 16 2.5-6H29" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          FrameCulprit
+        </a>
+        <nav class="nav" aria-label="Sections">
+          <a href="#features">Features</a>
+          <a href="#recording">Recording</a>
+          <a href="#safe">Safety</a>
+          <a href="#compare">Compare</a>
+          <a href="#faq">FAQ</a>
+          <a href="changelog.html">What's new</a>
+        </nav>
+        <a class="btn primary header-cta" data-download href="https://github.com/rocketman6196-create/frameculprit/releases/latest/download/FrameCulprit-setup.exe">Download</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="hero">
+        <div class="wrap hero-grid">
+          <div class="hero-copy">
+            <a class="news" href="#recording"><span class="news-tag">New</span> Record your game at 15 to 240 FPS <span aria-hidden="true">→</span></a>
+            <p class="eyebrow">Free for Windows 10 and 11</p>
+            <h1>Know <em>why</em> your game stutters.</h1>
+            <p class="lead">
+              FrameCulprit shows your FPS, 1% lows and frame times, then tells you what's holding the game back: the
+              CPU, the GPU, heat, full VRAM, a background app or your network. In plain English, with what to change.
+            </p>
+            <div class="cta-row">
+              <a class="btn primary large" data-download href="https://github.com/rocketman6196-create/frameculprit/releases/latest/download/FrameCulprit-setup.exe">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>
+                <span data-download-label>Download for Windows</span>
+              </a>
+              <a class="btn large ghost" href="#features">See what it does <span aria-hidden="true">↓</span></a>
+            </div>
+            <p class="cta-note" data-download-note>Installs for your account, no admin needed. Updates itself.</p>
+          </div>
+
+          <div class="hero-shot">
+            <picture>
+              <!-- A phone can't show the whole window legibly, so it gets the Frames card on its own. -->
+              <source media="(max-width: 700px)" srcset="assets/img/frames.webp" width="1298" height="766" />
+              <img
+                src="assets/img/hero.webp"
+                width="2400"
+                height="2140"
+                fetchpriority="high"
+                alt="FrameCulprit during a Counter-Strike 2 session: about 240 FPS with 1% and 0.1% lows, a strip offering to record the game, the bottleneck check saying GPU-bound and healthy with what to try, CPU, GPU and RAM cards with temperatures against their throttle points, and a frame-time graph with each stutter labelled by its cause."
+              />
+            </picture>
+          </div>
+        </div>
+
+        <div class="wrap proof">
+          <dl class="stats">
+            <div>
+              <dt>CPU while a game runs</dt>
+              <dd>0.24<small>%</small></dd>
+            </div>
+            <div>
+              <dt>memory, overlay included</dt>
+              <dd>112<small> MB</small></dd>
+            </div>
+            <div>
+              <dt>code injected into your game</dt>
+              <dd>0</dd>
+            </div>
+          </dl>
+          <p class="stats-note">Measured on a Core i5-14400 with the dashboard minimised. Frame capture wasn't part of this run.</p>
+        </div>
+
+        <div class="trace" data-trace aria-hidden="true">
+          <span class="trace-caption">Frame time · example</span>
+        </div>
+      </div>
+
+      <section id="how">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">How it works</p>
+            <h2>From a number to an answer.</h2>
+            <p class="lead">Most overlays stop at an FPS counter. FrameCulprit answers the next question: why is it that number, and what would raise it?</p>
+          </div>
+          <ol class="steps">
+            <li>
+              <h3>It measures</h3>
+              <p>Every frame's timing from Windows itself, plus loads, temperatures, memory, drives and the network. Nothing is added to the game.</p>
+            </li>
+            <li>
+              <h3>It explains</h3>
+              <p>A verdict on what limits your frame rate, how sure it is, and a cause next to each stutter on the graph.</p>
+            </li>
+            <li>
+              <h3>It tells you what to change</h3>
+              <p>The setting to lower, the app to close, the Windows option that's wrong, each with where to click.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="features">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">What it does</p>
+            <h2>Numbers, and what they mean.</h2>
+          </div>
+
+          <div class="bento">
+            <article class="tile span-3">
+              <div class="tile-copy">
+                <p class="eyebrow">Bottleneck check</p>
+                <h3>What's limiting you, and how sure it is</h3>
+                <p>
+                  Five seconds into a game, FrameCulprit says what limits your frame rate: CPU-bound, GPU-bound, thermal
+                  throttling, VRAM full, RAM pressure or an FPS cap. Then it says what to try, and <strong>Why?</strong>
+                  lists every check it made with the value it measured.
+                </p>
+              </div>
+              <img
+                class="shot w-519"
+                src="assets/img/bottleneck.webp"
+                width="1038"
+                height="766"
+                loading="lazy"
+                alt="Bottleneck check card: GPU-bound, healthy, high confidence. The GPU is at 97% while the CPU averages 34%. It suggests lowering the resolution scale, turning on DLSS or FSR, or lowering shadow quality."
+              />
+            </article>
+
+            <article class="tile span-3">
+              <div class="tile-copy">
+                <p class="eyebrow">Network</p>
+                <h3>Lag, without guessing</h3>
+                <p>
+                  Ping, jitter and packet loss to a game-server region you pick, plus which apps use your bandwidth.
+                  Nothing is sent until you choose a server.
+                </p>
+              </div>
+              <img
+                class="shot w-417"
+                src="assets/img/network.webp"
+                width="834"
+                height="1026"
+                loading="lazy"
+                alt="Network card: 15 ms ping, 1.4 ms jitter, 0% packet loss, and a warning that Microsoft OneDrive is uploading at 42 Mbps with a 'Close until game ends' button."
+              />
+            </article>
+
+            <article class="tile span-6">
+              <div class="tile-copy split">
+                <div>
+                  <p class="eyebrow">Frame-time graph</p>
+                  <h3>A cause for every stutter</h3>
+                </div>
+                <p>
+                  The graph marks each stutter and names what happened around it: a background app waking up, a disk or
+                  network burst, a CPU spike, or a possible shader compile. Frame times come from Intel PresentMon, with
+                  FPS, 1% and 0.1% lows over the last 60 seconds.
+                </p>
+              </div>
+              <div class="shot-scroll">
+                <img
+                  class="shot"
+                  src="assets/img/frametime.webp"
+                  width="2000"
+                  height="476"
+                  loading="lazy"
+                  alt="Frame-time graph of the last 60 seconds. Three stutters are marked; one is labelled 'Possible shader compile' and another 'OneDrive.exe woke up'."
+                />
+              </div>
+            </article>
+
+            <article class="tile span-6 side">
+              <div class="tile-copy">
+                <p class="eyebrow">Background apps</p>
+                <h3>The apps that cost you frames</h3>
+                <p>
+                  Every app next to your game, rated by what your game is short of. Close one the way Windows does at
+                  sign-out, or close OneDrive <strong>until the game ends</strong>. Voice chat and antivirus are never
+                  offered for closing.
+                </p>
+              </div>
+              <img
+                class="shot"
+                src="assets/img/apps.webp"
+                width="1502"
+                height="1094"
+                loading="lazy"
+                alt="Background apps table: Google Chrome rated high impact with a Close button, Microsoft OneDrive medium with 'Close until game ends', Discord and Steam marked protected."
+              />
+            </article>
+
+            <article class="tile span-6">
+              <div class="tile-copy split">
+                <div>
+                  <p class="eyebrow">PC check</p>
+                  <h3>Settings that quietly cost frames</h3>
+                </div>
+                <p>
+                  A 165 Hz monitor running at 60. RAM without XMP or EXPO. A graphics card on fewer PCIe lanes than it
+                  should have. A driver more than a year old. FrameCulprit checks what sits outside your games and tells
+                  you where to click to fix each one.
+                </p>
+              </div>
+              <div class="shot-scroll">
+                <img
+                  class="shot"
+                  src="assets/img/check.webp"
+                  width="2000"
+                  height="797"
+                  loading="lazy"
+                  alt="PC check results. Needs fixing: a monitor running at 60 Hz instead of 165 Hz, with the steps to change it. Worth trying: a graphics driver that is 14 months old, and mouse acceleration turned on."
+                />
+              </div>
+            </article>
+
+            <article class="tile span-6 side flip">
+              <div class="tile-copy">
+                <p class="eyebrow">Tuning</p>
+                <h3>Fan curves and GPU tuning, with a safety net</h3>
+                <p>
+                  Fan curves, and your NVIDIA card's power limit and clock offsets. Off until you turn it on; every
+                  change is undone after 15 seconds unless you keep it, and everything goes back to stock when
+                  FrameCulprit closes.
+                </p>
+              </div>
+              <img
+                class="shot w-584"
+                src="assets/img/tuning.webp"
+                width="1168"
+                height="854"
+                loading="lazy"
+                alt="Tuning page, graphics card section for an RTX 3060: sliders for power limit, core clock offset and memory clock offset, each with a note on what it does."
+              />
+            </article>
+          </div>
+
+          <div class="grid">
+            <div class="card wide-card">
+              <h3>In-game overlay</h3>
+              <p>FPS, lows, a frame-time sparkline and temperatures in a corner of your game. Four layouts, one hotkey. Borderless and windowed games.</p>
+            </div>
+            <div class="card">
+              <h3>Profiles per game</h3>
+              <p>When a game starts: close the apps you list, lower others' priority, switch power plan. All undone when it ends.</p>
+            </div>
+            <div class="card">
+              <h3>Session reports</h3>
+              <p>After each game: average FPS, lows, stutters and their causes, peak temperatures, compared with your last session.</p>
+            </div>
+            <div class="card">
+              <h3>Compare two sessions</h3>
+              <p>Pick any two sessions and see which was smoother, and what changed in between, like a new driver or a game update.</p>
+            </div>
+            <div class="card">
+              <h3>Alerts</h3>
+              <p>In the overlay, and as Windows notifications if you want them: throttling, full VRAM, low RAM, a part at its temperature limit, ping spikes.</p>
+            </div>
+            <div class="card">
+              <h3>FPS cap in the driver</h3>
+              <p>A per-game cap set in the NVIDIA driver from the game's profile, with nothing added to the game. Guidance for AMD and Intel.</p>
+            </div>
+            <div class="card">
+              <h3>Temperatures that make sense</h3>
+              <p>CPU, GPU, hotspot and drive temperatures shown against each part's own throttle point, not a random "hot" number.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="recording" class="rec-section">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">Recording</p>
+            <h2>Record the game at the frame rate you pick.</h2>
+            <p class="lead">
+              Press <strong>Record</strong>, or <strong>Alt+Shift+R</strong> in the game. FrameCulprit records the
+              game's window with your graphics card's video encoder, at 30, 60, 120, 144 or 240 FPS, or any whole number
+              from 15 to 240.
+            </p>
+          </div>
+
+          <div class="rec-showcase">
+            <figure class="rec-strip">
+              <div class="shot-scroll">
+                <img
+                  class="shot"
+                  src="assets/img/rec-strip.webp"
+                  width="2368"
+                  height="108"
+                  loading="lazy"
+                  alt="The strip at the top of FrameCulprit while recording: Recording, the time, 60 FPS, and a Stop button."
+                />
+              </div>
+              <figcaption>While you record: the time, and how many new frames a second the file is getting.</figcaption>
+            </figure>
+
+            <div class="rec-main">
+              <figure class="rec-rate">
+                <div class="shot-scroll">
+                  <img
+                    class="shot"
+                    src="assets/img/rec-rate.webp"
+                    width="1520"
+                    height="508"
+                    loading="lazy"
+                    alt="Settings, Recording, Frame rate: buttons for 30, 60, 120, 144 and 240 FPS with 60 chosen, and a Custom box for any whole number from 15 to 240."
+                  />
+                </div>
+                <figcaption>Settings → Recording: pick a rate or type your own.</figcaption>
+              </figure>
+
+              <div class="measured">
+                <div class="measured-copy">
+                  <h3>Measured, not promised</h3>
+                  <p>
+                    A recording can't hold more new frames a second than your screen shows or the game makes. FrameCulprit
+                    fills the rest with repeats and, while you record, shows how many new frames the file is getting.
+                  </p>
+                  <p class="muted">
+                    Core i5-14400 with an RTX 3060, recording a test window. Rates above 100 haven't been measured: this
+                    screen doesn't go higher.
+                  </p>
+                </div>
+                <div class="table-scroll">
+                  <table class="measure">
+                    <thead>
+                      <tr><th scope="col">Asked for</th><th scope="col">Screen</th><th scope="col">Result</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td>30 FPS</td><td>60 Hz</td><td>30.0 FPS file</td></tr>
+                      <tr><td>50 FPS</td><td>60 Hz</td><td>50.0 FPS file</td></tr>
+                      <tr><td>60 FPS</td><td>60 Hz</td><td>60.0 FPS file</td></tr>
+                      <tr><td>144 FPS</td><td>60 Hz</td><td>144 FPS file with 60 new frames a second</td></tr>
+                      <tr><td>100 FPS</td><td>100 Hz</td><td>100.0 FPS file with 100 new frames a second</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <dl class="spec">
+              <div>
+                <dt>Frame rate</dt>
+                <dd>15 to 240 FPS. Presets 30, 60 (the default), 120, 144 and 240.</dd>
+              </div>
+              <div>
+                <dt>Start and stop</dt>
+                <dd>The Record button at the top of the window while a game runs, or a hotkey you can change.</dd>
+              </div>
+              <div>
+                <dt>Instant replay</dt>
+                <dd>Keeps the last 15 s, 30 s, 1 min or 2 min ready; Alt+Shift+S saves them. Off until you turn it on.</dd>
+              </div>
+              <div>
+                <dt>The file</dt>
+                <dd>H.264 MP4 at the game window's resolution, in Small, Balanced or Best quality.</dd>
+              </div>
+              <div>
+                <dt>Sound</dt>
+                <dd>Game and system sound, unless you turn it off. The microphone isn't recorded.</dd>
+              </div>
+              <div>
+                <dt>What's in it</dt>
+                <dd>Only the game's window, through Windows Graphics Capture. Nothing is injected, and the overlay and other apps never appear.</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section id="safe">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">Safe by design</p>
+            <h2>It never touches your game.</h2>
+            <p class="lead">
+              Tools that draw inside games do it by injecting code into them. FrameCulprit reads everything from
+              Windows and your hardware instead.
+            </p>
+          </div>
+          <div class="two-col">
+            <div class="list-card yes">
+              <h3>What it reads</h3>
+              <ul>
+                <li>Frame timing from Windows' own event tracing, through Intel PresentMon</li>
+                <li>The CPU, memory and disk counters Task Manager uses</li>
+                <li>Temperatures and loads from hardware sensors (LibreHardwareMonitor)</li>
+                <li>Which window is in front, to notice a game has started</li>
+                <li>For recordings and replay clips, when you use them: the game's window through Windows Graphics Capture, the same feature OBS uses</li>
+                <li>For tuning, if you turn it on: your graphics card's settings through NVIDIA's own driver library</li>
+              </ul>
+            </div>
+            <div class="list-card no">
+              <h3>What it never does</h3>
+              <ul>
+                <li>Inject code into a game, or hook DirectX or Vulkan</li>
+                <li>Read or write a game's memory</li>
+                <li>Change anything about the game's process</li>
+                <li>See your keystrokes: hotkeys use Windows' own hotkey registration</li>
+                <li>Send anything about you or your PC anywhere</li>
+              </ul>
+            </div>
+          </div>
+          <p class="callout">
+            CPU temperature needs the optional, signed, open-source <strong>PawnIO</strong> driver, which
+            LibreHardwareMonitor uses instead of the old WinRing0 driver. You can skip it, or turn it off in Settings
+            at any time; everything else keeps working.
+          </p>
+        </div>
+      </section>
+
+      <section id="compare">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">How it's different</p>
+            <h2>More than an FPS counter.</h2>
+            <p class="lead">What FrameCulprit does today, next to what a typical FPS overlay does.</p>
+          </div>
+          <div class="table-scroll">
+            <table class="compare">
+              <thead>
+                <tr><th scope="col">Feature</th><th scope="col">FrameCulprit</th><th scope="col">Typical FPS overlays</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>FPS, 1% and 0.1% lows, frame-time graph</td><td class="ok">Yes</td><td>Yes</td></tr>
+                <tr><td>Says what limits your FPS, and what to change</td><td class="ok">Yes</td><td>No</td></tr>
+                <tr><td>Names the cause of each stutter</td><td class="ok">Yes</td><td>No</td></tr>
+                <tr><td>Finds background apps that hurt your game</td><td class="ok">Yes</td><td>No</td></tr>
+                <tr><td>Checks Windows and BIOS settings (XMP, refresh rate, PCIe)</td><td class="ok">Yes</td><td>No</td></tr>
+                <tr><td>Works without injecting into the game</td><td class="ok">Yes</td><td>Often not</td></tr>
+                <tr><td>Says what changed between runs (driver, Windows, game version)</td><td class="ok">Yes</td><td>No</td></tr>
+                <tr><td>A/B compare of two sessions, CSV sensor logs</td><td class="ok">Yes</td><td>Some</td></tr>
+                <tr><td>Alerts for throttling, full VRAM, temperatures, ping</td><td class="ok">Yes</td><td>Some</td></tr>
+                <tr><td>Game recording at a chosen frame rate, instant replay</td><td class="ok">Yes</td><td>Some</td></tr>
+                <tr><td>FPS limiter</td><td class="ok">NVIDIA, through the driver; guidance for AMD and Intel</td><td>Some</td></tr>
+                <tr><td>Fan curves, power limit and clock offsets</td><td class="ok">NVIDIA cards and motherboard fans</td><td>Some</td></tr>
+                <tr><td>Overlay in exclusive fullscreen</td><td class="soon">Coming, as an Xbox Game Bar widget</td><td>Usually, by injecting</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="download">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">Get it</p>
+            <h2>Running in about a minute.</h2>
+          </div>
+          <div class="install">
+            <ol>
+              <li>
+                <h3>Download the installer</h3>
+                <p>About 10 MB, served by GitHub Releases. No account, no email.</p>
+              </li>
+              <li>
+                <h3>Run it</h3>
+                <p>
+                  It installs for your account only, so Windows doesn't ask for admin. If you see
+                  <a href="#smartscreen">"Windows protected your PC"</a>, click <strong>More info</strong>, then
+                  <strong>Run anyway</strong>: the installer isn't code-signed yet.
+                </p>
+              </li>
+              <li>
+                <h3>Start a game</h3>
+                <p>
+                  FrameCulprit notices it on its own. Frame timing needs one more click the first time:
+                  <strong>Allow without admin</strong>.
+                </p>
+              </li>
+            </ol>
+
+            <div class="get">
+              <a class="btn primary large" data-download href="https://github.com/rocketman6196-create/frameculprit/releases/latest/download/FrameCulprit-setup.exe">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>
+                <span data-download-label>Download for Windows</span>
+              </a>
+              <dl>
+                <dt>Needs</dt>
+                <dd>Windows 10 or 11, 64-bit. NVIDIA, AMD or Intel graphics.</dd>
+                <dt>Price</dt>
+                <dd>Free. No trial, no ads.</dd>
+                <dt data-release-row hidden>Released</dt>
+                <dd data-release-row data-release-date hidden></dd>
+                <dt data-hash-row hidden>SHA-256</dt>
+                <dd data-hash-row hidden><span class="hash" data-hash></span></dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq">
+        <div class="wrap faq-grid">
+          <div class="section-head">
+            <p class="eyebrow">FAQ</p>
+            <h2>Questions</h2>
+            <p class="lead">Something else? <a href="https://github.com/rocketman6196-create/frameculprit/issues/new/choose">Ask on GitHub</a>.</p>
+          </div>
+
+          <div>
+            <details id="smartscreen">
+              <summary>Windows says "Windows protected your PC". Is it safe?</summary>
+              <div>
+                <p>
+                  That's SmartScreen: it warns about any new program that isn't code-signed yet, which FrameCulprit
+                  isn't at the moment. Click <strong>More info</strong>, then <strong>Run anyway</strong>.
+                </p>
+                <p>
+                  Each release lists the installer's SHA-256. To check your download, run
+                  <code>Get-FileHash .\FrameCulprit-setup.exe</code> in PowerShell and compare the result.
+                </p>
+              </div>
+            </details>
+
+            <details>
+              <summary>Does it slow my game down?</summary>
+              <div>
+                <p>
+                  Measured on a Core i5-14400 with a game running and the overlay on: 0.24% CPU and 112 MB of RAM for
+                  everything FrameCulprit runs. Frame capture wasn't part of that run. The app shows its own usage live,
+                  at the bottom of the menu.
+                </p>
+              </div>
+            </details>
+
+            <details>
+              <summary>Why does it ask for admin?</summary>
+              <div>
+                <p>
+                  It doesn't need it. Without admin, FrameCulprit shows everything except CPU temperature and power.
+                  Frame timing needs one click, "Allow without admin", which adds you to Windows' Performance Log
+                  Users group; after signing out and in once, it works without admin for good.
+                </p>
+              </div>
+            </details>
+
+            <details>
+              <summary>The overlay doesn't show in my game.</summary>
+              <div>
+                <p>
+                  The overlay is a normal window on top of the game, so it shows over borderless and windowed games.
+                  In exclusive fullscreen nothing can draw on top without injecting into the game, and the app tells
+                  you when that's the case. Switch the game to borderless.
+                </p>
+              </div>
+            </details>
+
+            <details id="record-fps">
+              <summary>Can it record at 240 FPS?</summary>
+              <div>
+                <p>
+                  You can choose any rate from 15 to 240, but a file can't hold more new frames a second than your
+                  screen shows or the game makes. On a 240 Hz screen with the game at 240 FPS, choose 240. On a 60 Hz
+                  screen, 60 is the most that's useful: a 240 FPS file would repeat each frame. Rates above 100
+                  haven't been measured yet.
+                </p>
+                <p>
+                  Games in true exclusive fullscreen may record black; switch them to borderless. A minimised game
+                  records nothing.
+                </p>
+              </div>
+            </details>
+
+            <details>
+              <summary>What does it send over the internet?</summary>
+              <div>
+                <p>
+                  Nothing about you or your PC. It checks GitHub once a day for a new version (you can turn that
+                  off), and pings a game-server region only if you pick one. See the
+                  <a href="privacy.html">privacy page</a>.
+                </p>
+              </div>
+            </details>
+
+            <details>
+              <summary>Which PCs does it run on?</summary>
+              <div>
+                <p>
+                  Windows 10 or 11, 64-bit, with NVIDIA, AMD or Intel graphics. It installs for your account only,
+                  needs no admin, and uninstalls from Settings → Apps.
+                </p>
+              </div>
+            </details>
+
+            <details>
+              <summary>Is it really free?</summary>
+              <div>
+                <p>Yes: no trial, no account, no ads.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="wrap">
+          <h2>Find out what's holding your game back.</h2>
+          <p class="lead">Free for Windows 10 and 11. Installs in seconds, no admin needed.</p>
+          <div class="cta-row">
+            <a class="btn primary large" data-download href="https://github.com/rocketman6196-create/frameculprit/releases/latest/download/FrameCulprit-setup.exe">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>
+              <span data-download-label>Download for Windows</span>
+            </a>
+          </div>
+          <p class="cta-note"><a href="#smartscreen">SmartScreen warning?</a> · <a href="changelog.html">What's new</a></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>FrameCulprit · free game performance tool for Windows</span>
+        <nav aria-label="Footer">
+          <a href="changelog.html">Changelog</a>
+          <a href="privacy.html">Privacy</a>
+          <a href="https://github.com/rocketman6196-create/frameculprit/issues/new/choose">Report a problem</a>
+          <a href="https://github.com/rocketman6196-create/frameculprit/releases">All versions</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,99 @@
+/* FrameCulprit design tokens: volt on graphite.
+   Colour shows status only; it is never decoration. Everything else in the app's styles is built from these, and
+   tokens.test.ts checks that every variable used is defined here and that text stays readable (WCAG AA). */
+:root {
+  /* ---- Surfaces, darkest to lightest ---- */
+  --bg: #0b0c0e;
+  --surface: #131518;
+  --surface-2: #1b1e22;
+  --surface-3: #25292f;
+  --border: #2a2e35;
+  --border-strong: #3d434c;
+  --scrim: rgba(4, 5, 6, 0.66);
+
+  /* ---- Text ---- */
+  --text: #eef0f2;
+  --text-2: #c8cdd3;
+  --muted: #9ba3ad;
+
+  /* ---- Status. The accent is overridden at runtime from Settings (data/accents.json). ---- */
+  --accent: #c8f031;
+  --on-accent: #0c0e06;
+  --warn: #ffb547;
+  --hot: #ff6b5e;
+
+  --accent-12: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-24: color-mix(in srgb, var(--accent) 24%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 50%, var(--border));
+  --warn-12: color-mix(in srgb, var(--warn) 12%, transparent);
+  --hot-14: color-mix(in srgb, var(--hot) 14%, transparent);
+  --apps: color-mix(in srgb, var(--accent) 45%, var(--surface-2));
+
+  /* ---- Type ---- */
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --text-2xl: 22px;
+  --text-3xl: 28px;
+  --text-4xl: 40px;
+  --text-5xl: 48px;
+  --text-6xl: 56px;
+  --text-7xl: 72px;
+
+  --leading-tight: 1.2;
+  --leading: 1.5;
+
+  /* ---- Space (4 px grid) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  --gap: var(--space-4);
+  --pad-card: var(--space-5) var(--space-6);
+  /* The smallest thing you can click. */
+  --target: 40px;
+  --target-sm: 32px;
+
+  /* ---- Shape ---- */
+  --radius-xs: 2px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 999px;
+
+  /* ---- Depth ---- */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.6);
+
+  /* ---- Motion ---- */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur: 160ms;
+  --dur-slow: 280ms;
+
+  /* ---- Layers, lowest first. A dialog is always above a side panel, and a tooltip above everything. ---- */
+  --z-rail: 10;
+  --z-panel-scrim: 40;
+  --z-panel: 41;
+  --z-dialog-scrim: 50;
+  --z-dialog: 51;
+  --z-toast: 60;
+  --z-tooltip: 70;
+
+  /* ---- Layout ---- */
+  --rail-w: 208px;
+  --rail-w-slim: 64px;
+}

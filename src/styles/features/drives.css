@@ -1,0 +1,91 @@
+/* ---------- Drives ---------- */
+
+.drives {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.drives li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.drive-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.drive-name {
+  color: var(--text);
+  font-size: var(--text-base);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.drive-letters {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.drive-temp {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.drive-temp.c-warn {
+  color: var(--warn);
+}
+
+.drive-temp.c-hot {
+  color: var(--hot);
+}
+
+.drive-sub {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.drive-rates {
+  display: flex;
+  gap: 14px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.drive-rates b {
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.drive-busy {
+  margin-left: auto;
+}
+
+.drive-bar {
+  height: 3px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.drive-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform var(--dur-slow) var(--ease);
+}

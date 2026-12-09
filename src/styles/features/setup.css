@@ -1,0 +1,88 @@
+/* ---------- PC check ---------- */
+
+.setup-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.setup-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.setup-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.setup-check {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border);
+}
+
+.setup-check.problem {
+  border-left-color: var(--hot);
+}
+
+.setup-check.tip {
+  border-left-color: var(--warn);
+}
+
+.setup-check.ok {
+  padding: 8px 14px;
+}
+
+.setup-check-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.setup-check-head b {
+  color: var(--text);
+  font-weight: 600;
+  font-size: var(--text-base);
+}
+
+.setup-area {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.setup-check p {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.setup-check.ok p {
+  font-size: var(--text-md);
+}
+
+.setup-fix .label {
+  margin-right: 6px;
+}
+
+.setup-error {
+  margin-left: 10px;
+  font-size: var(--text-md);
+}
+
+.check-summary {
+  color: var(--text-2);
+}

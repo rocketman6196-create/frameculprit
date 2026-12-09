@@ -1,0 +1,70 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FrameCulprit",
+  "version": "1.2.1",
+  "identifier": "com.hitchwise.app",
+  "build": {
+    "beforeDevCommand": "pnpm sidecars && pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm sidecars && pnpm notices && pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost",
+      "devCsp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "FrameCulprit",
+    "copyright": "FrameCulprit contributors",
+    "category": "Utility",
+    "shortDescription": "Explains game performance",
+    "longDescription": "Live FPS, frame times, CPU/GPU/RAM health, stutter causes and background apps that hurt your game. Reads the OS and sensors only; never injects into games.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "externalBin": [
+      "binaries/frameculprit-sensors",
+      "binaries/presentmon"
+    ],
+    "resources": {
+      "gen/THIRD-PARTY-LICENSES.txt": "THIRD-PARTY-LICENSES.txt"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerHooks": "windows/installer-hooks.nsh",
+        "languages": [
+          "English"
+        ],
+        "installerIcon": "icons/icon.ico",
+        "startMenuFolder": "FrameCulprit"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFGQTQzNTBFQkZFNjRFREEKUldUYVR1YS9EaldrSDZpK3A5NkRuaUNFQUk4TGdsN0lVQk8yMzYyOWdVb2FaemRmU3RxQjQwU1QK",
+      "endpoints": [
+        "https://github.com/rocketman6196-create/frameculprit/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

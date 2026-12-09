@@ -1,0 +1,529 @@
+<!doctype html>
+<!--
+  FrameCulprit launch video, vertical (1080 x 1920, 34 s). Every frame is drawn from a time in seconds by
+  render(t), so render.mjs can step through it frame by frame. Nothing here animates by itself.
+  Preview a moment in a browser: open this file and run render(9.5) in the console.
+
+  Layout keeps text between y = 230 and y = 1500: phone apps cover the top, the bottom and the right edge.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>FrameCulprit launch video</title>
+    <style>
+      @font-face {
+        font-family: "Space Grotesk";
+        font-weight: 700;
+        src: url("../../../website/assets/fonts/space-grotesk-latin-700-normal.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Space Grotesk";
+        font-weight: 600;
+        src: url("../../../website/assets/fonts/space-grotesk-latin-600-normal.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Inter";
+        font-weight: 500;
+        src: url("../../../website/assets/fonts/inter-latin-500-normal.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        font-weight: 500;
+        src: url("../../../website/assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+      }
+      :root {
+        --bg: #0b0c0e;
+        --card: #121418;
+        --line: #2a2e35;
+        --text: #eef0f2;
+        --text-2: #c8cdd3;
+        --muted: #9ba3ad;
+        --volt: #c8f031;
+        --warn: #ffb547;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      body {
+        position: relative;
+        color: var(--text);
+        font-family: "Space Grotesk", sans-serif;
+      }
+      #glow {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 900px 700px at 85% 4%, rgba(200, 240, 49, 0.13), transparent 70%),
+          radial-gradient(ellipse 900px 800px at 10% 100%, rgba(200, 240, 49, 0.07), transparent 70%);
+      }
+      #stage {
+        position: absolute;
+        inset: 0;
+      }
+      .a {
+        position: absolute;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      .h1 {
+        left: 72px;
+        font-size: 128px;
+        line-height: 1.02;
+        font-weight: 700;
+        letter-spacing: -0.035em;
+      }
+      .volt {
+        color: var(--volt);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .cap {
+        left: 72px;
+        width: 900px;
+        font-size: 84px;
+        line-height: 1.06;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+      }
+      .sub {
+        left: 76px;
+        width: 900px;
+        font-family: "Inter", sans-serif;
+        font-weight: 500;
+        font-size: 44px;
+        line-height: 1.3;
+        color: var(--text-2);
+      }
+      .brand {
+        left: 72px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-size: 50px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .brand svg {
+        width: 62px;
+        height: 62px;
+      }
+      .shot {
+        left: 60px;
+        width: 960px;
+        border-radius: 30px;
+        box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6);
+      }
+      /* The graph is 2000 px wide; this shows the 1090 px around its two labelled stutters. */
+      .graph {
+        height: 420px;
+        object-fit: cover;
+        object-position: 55% 50%;
+        border-radius: 24px;
+        border: 2px solid var(--line);
+      }
+      .row {
+        position: absolute;
+        left: 60px;
+        display: flex;
+        gap: 14px;
+      }
+      .row .a {
+        position: relative;
+        padding: 15px 25px;
+        font-size: 34px;
+      }
+      .pill {
+        padding: 16px 30px;
+        border: 3px solid #8a6a3a;
+        border-radius: 18px;
+        background: var(--card);
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 500;
+        font-size: 36px;
+        white-space: nowrap;
+      }
+      .chip {
+        padding: 18px 32px;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        font-family: "Inter", sans-serif;
+        font-weight: 500;
+        font-size: 38px;
+        color: var(--text);
+        white-space: nowrap;
+      }
+      .chip b {
+        color: var(--volt);
+        font-weight: 500;
+      }
+      .step {
+        left: 60px;
+        width: 960px;
+        height: 196px;
+        display: flex;
+        align-items: center;
+        gap: 32px;
+        padding: 0 36px;
+        border: 2px solid var(--line);
+        border-radius: 28px;
+        background: var(--card);
+      }
+      .step .num {
+        flex: none;
+        width: 88px;
+        height: 88px;
+        border-radius: 50%;
+        background: var(--volt);
+        color: #0b0c0e;
+        font-size: 50px;
+        font-weight: 700;
+        line-height: 88px;
+        text-align: center;
+      }
+      .step h3 {
+        font-size: 50px;
+        line-height: 1.15;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .step p {
+        margin-top: 8px;
+        font-family: "Inter", sans-serif;
+        font-weight: 500;
+        font-size: 36px;
+        line-height: 1.3;
+        color: var(--text-2);
+      }
+      .picker {
+        left: 60px;
+        width: 960px;
+        padding: 40px 44px 46px;
+        border: 2px solid var(--line);
+        border-radius: 30px;
+        background: var(--card);
+        box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6);
+      }
+      .picker-label {
+        font-size: 50px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .picker-row {
+        margin-top: 28px;
+      }
+      .seg {
+        display: flex;
+        gap: 8px;
+        padding: 8px;
+        border: 2px solid var(--line);
+        border-radius: 22px;
+        background: var(--bg);
+      }
+      .seg span {
+        flex: 1;
+        padding: 20px 0 16px;
+        border-bottom: 5px solid transparent;
+        border-radius: 14px;
+        text-align: center;
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 500;
+        font-size: 50px;
+        color: var(--muted);
+      }
+      .seg span.on {
+        background: #1f2329;
+        border-bottom-color: var(--volt);
+        color: var(--text);
+      }
+      .custom {
+        margin-top: 26px;
+        font-family: "Inter", sans-serif;
+        font-weight: 500;
+        font-size: 40px;
+        color: var(--text-2);
+      }
+      .custom b {
+        color: var(--volt);
+        font-weight: 500;
+      }
+      .rec {
+        left: 72px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 22px 40px;
+        border: 3px solid rgba(255, 107, 94, 0.7);
+        border-radius: 999px;
+        background: var(--card);
+        box-shadow: 0 0 0 10px rgba(255, 107, 94, 0.12);
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 500;
+        font-size: 50px;
+        white-space: nowrap;
+      }
+      #rec-dot {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #ff6b5e;
+      }
+      .url {
+        left: 72px;
+        padding: 30px 48px;
+        border-radius: 24px;
+        background: var(--volt);
+        color: #0b0c0e;
+        font-size: 58px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .mono {
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        font-size: 34px;
+      }
+      #trace {
+        position: absolute;
+        left: 0;
+        top: 1000px;
+        width: 1080px;
+        height: 460px;
+      }
+      #end-trace {
+        position: absolute;
+        left: 0;
+        top: 1500px;
+        width: 1080px;
+        height: 420px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="glow"></div>
+    <div id="stage">
+      <!-- The frame-time line of scenes 1 and 2: it draws itself, hitches, then the hitch gets its cause. -->
+      <svg id="trace" viewBox="0 0 1080 460" aria-hidden="true">
+        <defs>
+          <clipPath id="reveal"><rect id="reveal-rect" x="0" y="0" width="0" height="460" /></clipPath>
+        </defs>
+        <g clip-path="url(#reveal)">
+          <path id="trace-fill" fill="rgba(200,240,49,0.09)" />
+          <path id="trace-line" fill="none" stroke="#c8f031" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" />
+        </g>
+        <line id="trace-cause" x1="640" y1="20" x2="640" y2="460" stroke="#ffb547" stroke-width="4" stroke-dasharray="6 9" opacity="0" />
+        <circle id="trace-head" r="11" fill="#c8f031" opacity="0" />
+      </svg>
+
+      <!-- 1. The hook -->
+      <div class="a h1" style="top: 300px" data-in="0.15" data-out="3.45">Your game</div>
+      <div class="a h1 warn" style="top: 432px" data-in="1.5" data-out="3.45" data-dy="0" data-pop="1">just stuttered.</div>
+      <div class="a h1 volt" style="top: 640px; font-size: 230px" data-in="2.45" data-out="3.45" data-pop="1">Why?</div>
+
+      <!-- 2. The answer -->
+      <div class="a pill" style="left: 300px; top: 930px" data-in="4.0" data-out="7.2" data-pop="1" data-dy="0">44 ms · OneDrive.exe woke up</div>
+      <div class="a brand" style="top: 300px" data-in="3.75" data-out="7.2">
+        <svg viewBox="0 0 32 32"><path d="M3 18h8.5l3-10 4.5 16 2.5-6H29" fill="none" stroke="#c8f031" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        FrameCulprit
+      </div>
+      <div class="a h1" style="top: 400px" data-in="4.3" data-out="7.2">finds the<br /><span class="volt">culprit.</span></div>
+      <div class="a sub" style="top: 700px" data-in="5.0" data-out="7.2">A cause next to every stutter it can explain.</div>
+
+      <!-- The small brand line over scenes 3 to 7 -->
+      <div class="a brand" style="top: 236px; font-size: 42px" data-in="7.5" data-out="29.1" data-dy="0">
+        <svg viewBox="0 0 32 32" style="width: 50px; height: 50px"><path d="M3 18h8.5l3-10 4.5 16 2.5-6H29" fill="none" stroke="#c8f031" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        FrameCulprit
+      </div>
+
+      <!-- 3. Frames -->
+      <div class="a cap" style="top: 350px" data-in="7.5" data-out="10.9">Live FPS, <span class="volt">1% lows</span> and frame times</div>
+      <img class="a shot" style="top: 610px" src="../../../website/assets/img/frames.webp" alt="" data-in="7.8" data-out="10.9" data-dy="90" data-zoom="1" />
+      <img class="a shot graph" style="top: 1216px" src="../../../website/assets/img/frametime.webp" alt="" data-in="8.5" data-out="10.9" data-dy="90" />
+
+      <!-- 4. Bottleneck -->
+      <div class="a cap" style="top: 350px" data-in="11.2" data-out="14.5">What's <span class="volt">holding</span> your game back</div>
+      <img class="a shot" style="top: 600px" src="../../../website/assets/img/bottleneck.webp" alt="" data-in="11.5" data-out="14.5" data-dy="90" data-zoom="1" />
+      <div class="row" style="top: 1340px">
+        <div class="a chip" data-in="12.30" data-out="14.5" data-pop="1">CPU</div>
+        <div class="a chip" data-in="12.42" data-out="14.5" data-pop="1">GPU</div>
+        <div class="a chip" data-in="12.54" data-out="14.5" data-pop="1">Heat</div>
+        <div class="a chip" data-in="12.66" data-out="14.5" data-pop="1">VRAM</div>
+        <div class="a chip" data-in="12.78" data-out="14.5" data-pop="1">RAM</div>
+        <div class="a chip" data-in="12.90" data-out="14.5" data-pop="1">FPS cap</div>
+      </div>
+
+      <!-- 5. Background apps -->
+      <div class="a cap" style="top: 350px" data-in="14.8" data-out="17.9">Background apps that <span class="volt">cost you frames</span></div>
+      <img class="a shot" style="top: 640px" src="../../../website/assets/img/apps.webp" alt="" data-in="15.1" data-out="17.9" data-dy="90" data-zoom="1" />
+      <div class="a sub" style="top: 1390px" data-in="15.9" data-out="17.9">Close them from the same window.</div>
+
+      <!-- 6. Recording: the app's frame-rate setting drawn large (the choice sweeps across the presets), and a REC badge
+           whose clock runs. No frame rate is claimed for the recording itself. -->
+      <div class="a cap" style="top: 350px" data-in="18.2" data-out="21.6">Record your game at <span class="volt">15 to 240 FPS</span></div>
+      <div class="a picker" style="top: 620px" data-in="18.5" data-out="21.6" data-dy="90">
+        <div class="picker-label">Frame rate</div>
+        <div class="picker-row">
+          <div class="seg"><span>30</span><span>60</span><span>120</span><span>144</span><span>240</span></div>
+          <div class="custom">or any number <b>15–240</b></div>
+        </div>
+      </div>
+      <div class="a rec" style="top: 1070px" data-in="19.1" data-out="21.6" data-pop="1" data-dy="0">
+        <span id="rec-dot"></span>REC <span id="rec-time">0:00</span>
+      </div>
+      <div class="a sub" style="top: 1220px" data-in="19.6" data-out="21.6">Press Record, or Alt+Shift+R in the game. Only the game's window, nothing injected.</div>
+
+      <!-- 7. How to get it: the steps of the website's Download section -->
+      <div class="a cap" style="top: 350px" data-in="21.9" data-out="29.1">Get it in <span class="volt">about a minute</span></div>
+      <div class="a step" style="top: 600px" data-in="22.4" data-out="29.1" data-dy="70">
+        <div class="num">1</div>
+        <div>
+          <h3>Open <span class="volt">frameculprit.pages.dev</span></h3>
+          <p>On your Windows PC.</p>
+        </div>
+      </div>
+      <div class="a step" style="top: 816px" data-in="23.3" data-out="29.1" data-dy="70">
+        <div class="num">2</div>
+        <div>
+          <h3>Click <span class="volt">Download for Windows</span></h3>
+          <p>No account, no email.</p>
+        </div>
+      </div>
+      <div class="a step" style="top: 1032px" data-in="24.2" data-out="29.1" data-dy="70">
+        <div class="num">3</div>
+        <div>
+          <h3>Run the installer</h3>
+          <p>No admin needed. If Windows warns you, click More info, then Run anyway.</p>
+        </div>
+      </div>
+      <div class="a step" style="top: 1248px" data-in="25.1" data-out="29.1" data-dy="70">
+        <div class="num">4</div>
+        <div>
+          <h3>Start a game</h3>
+          <p>FrameCulprit notices it on its own.</p>
+        </div>
+      </div>
+
+      <!-- 8. The end card -->
+      <svg class="a" style="left: 64px; top: 330px; width: 190px; height: 190px" viewBox="0 0 32 32" data-in="29.5" data-out="99" data-pop="1" data-dy="0">
+        <path d="M3 18h8.5l3-10 4.5 16 2.5-6H29" fill="none" stroke="#c8f031" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <div class="a h1" style="top: 540px; font-size: 136px" data-in="29.7" data-out="99">FrameCulprit</div>
+      <div class="a cap" style="top: 720px; font-size: 72px; color: var(--text-2); font-weight: 600" data-in="30.0" data-out="99">Know <span class="volt">why</span> your game stutters.</div>
+      <div class="a chip" style="left: 72px; top: 990px" data-in="30.5" data-out="99" data-pop="1"><b>Free</b> for Windows 10 and 11</div>
+      <div class="a chip" style="left: 72px; top: 1094px" data-in="30.65" data-out="99" data-pop="1">Never injects into games</div>
+      <div class="a url" style="top: 1260px" data-in="31.1" data-out="99" data-pop="1">frameculprit.pages.dev</div>
+      <svg id="end-trace" class="a" viewBox="0 0 1080 420" aria-hidden="true" data-in="29.9" data-out="99" data-dy="0">
+        <defs>
+          <clipPath id="end-reveal"><rect id="end-reveal-rect" x="0" y="0" width="0" height="420" /></clipPath>
+        </defs>
+        <g clip-path="url(#end-reveal)">
+          <path id="end-fill" fill="rgba(200,240,49,0.08)" />
+          <path id="end-line" fill="none" stroke="#c8f031" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+        </g>
+      </svg>
+    </div>
+
+    <script>
+      const DURATION = 34;
+      const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
+      const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+      const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+      // Overshoots a little, for things that pop in.
+      const back = (x) => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
+
+      // A steady frame-time line with one hitch at `spikeX`. The same numbers every time: no randomness.
+      function traceY(x, base, spikeX, spikeTop) {
+        const wobble = Math.sin(x * 0.021) * 5 + Math.sin(x * 0.057 + 1.3) * 3 + Math.sin(x * 0.19 + 0.4) * 1.5;
+        let y = base + wobble;
+        const d = x - spikeX;
+        if (d >= -14 && d <= 0) y = base + (spikeTop - base) * (1 - -d / 14);
+        else if (d > 0 && d <= 16) y = spikeTop + (base + 22 - spikeTop) * (d / 16);
+        else if (d > 16 && d <= 60) y = base + 22 * (1 - (d - 16) / 44) + wobble * ((d - 16) / 44);
+        return y;
+      }
+      function tracePath(base, spikeX, spikeTop, height) {
+        let line = "";
+        for (let x = 0; x <= 1080; x += 2) line += `${x === 0 ? "M" : "L"}${x} ${traceY(x, base, spikeX, spikeTop).toFixed(1)}`;
+        return { line, fill: `${line}L1080 ${height}L0 ${height}Z` };
+      }
+      const main = tracePath(330, 640, 40, 460);
+      document.getElementById("trace-line").setAttribute("d", main.line);
+      document.getElementById("trace-fill").setAttribute("d", main.fill);
+      const end = tracePath(250, 760, 60, 420);
+      document.getElementById("end-line").setAttribute("d", end.line);
+      document.getElementById("end-fill").setAttribute("d", end.fill);
+
+      const items = [...document.querySelectorAll(".a")].map((el) => ({
+        el,
+        tin: parseFloat(el.dataset.in),
+        tout: parseFloat(el.dataset.out),
+        dy: el.dataset.dy == null ? 46 : parseFloat(el.dataset.dy),
+        pop: el.dataset.pop === "1",
+        zoom: el.dataset.zoom === "1",
+      }));
+
+      function render(t) {
+        for (const it of items) {
+          const enter = clamp((t - it.tin) / (it.pop ? 0.38 : 0.5));
+          const leave = clamp((t - it.tout) / 0.28);
+          const shown = easeOut(enter);
+          const opacity = Math.min(clamp(enter * 2.2), 1 - leave);
+          let transform = `translateY(${((1 - shown) * it.dy - leave * 30).toFixed(2)}px)`;
+          if (it.pop) transform += ` scale(${(0.82 + 0.18 * back(enter)).toFixed(4)})`;
+          // A slow push-in while a screenshot is held, so nothing sits perfectly still.
+          if (it.zoom) transform += ` scale(${(1 + 0.035 * clamp((t - it.tin) / (it.tout - it.tin))).toFixed(4)})`;
+          it.el.style.opacity = opacity.toFixed(3);
+          it.el.style.transform = transform;
+          if (it.pop) it.el.style.transformOrigin = "left center";
+        }
+
+        // Scenes 1 and 2: the line draws from 0.2 s to 2.3 s, hitching at x = 640, then waits for its label.
+        const draw = clamp((t - 0.2) / 2.1);
+        const headX = draw * 1080;
+        const traceOut = clamp((t - 7.2) / 0.28);
+        const trace = document.getElementById("trace");
+        trace.style.opacity = (1 - traceOut).toFixed(3);
+        document.getElementById("reveal-rect").setAttribute("width", headX.toFixed(1));
+        const head = document.getElementById("trace-head");
+        head.setAttribute("cx", headX.toFixed(1));
+        head.setAttribute("cy", traceY(headX, 330, 640, 40).toFixed(1));
+        head.setAttribute("opacity", draw > 0 && draw < 1 ? "1" : "0");
+        document.getElementById("trace-cause").setAttribute("opacity", easeOut(clamp((t - 3.85) / 0.3)).toFixed(3));
+
+        // The hitch itself: the whole picture jolts for a quarter of a second, as a stutter does.
+        const sinceHitch = t - 1.44;
+        const jolt = sinceHitch > 0 && sinceHitch < 0.26 ? Math.sin(sinceHitch * 70) * 14 * (1 - sinceHitch / 0.26) : 0;
+        document.getElementById("stage").style.transform = `translateX(${jolt.toFixed(2)}px)`;
+
+        // Scene 6: the choice steps across the presets, then the recording clock runs from when the badge appears.
+        const pick = Math.min(4, Math.max(0, Math.floor((t - 18.9) / 0.28)));
+        document.querySelectorAll(".seg span").forEach((el, i) => el.classList.toggle("on", i === pick));
+        // The recording clock runs from when the badge appears, and the dot blinks once a second.
+        const recS = Math.max(0, Math.floor(t - 19.1));
+        document.getElementById("rec-time").textContent = `0:${String(recS).padStart(2, "0")}`;
+        document.getElementById("rec-dot").style.opacity = (t - 19.1) % 1 < 0.6 ? "1" : "0.25";
+
+        // The end card's line draws once and stays.
+        document.getElementById("end-reveal-rect").setAttribute("width", (easeInOut(clamp((t - 30.0) / 1.8)) * 1080).toFixed(1));
+      }
+
+      window.DURATION = DURATION;
+      window.render = render;
+      // Resolves when fonts and pictures are in, so the first frame is already right.
+      window.ready = () =>
+        Promise.all([document.fonts.ready, ...[...document.images].map((img) => (img.complete ? null : new Promise((r) => (img.onload = img.onerror = r))))]).then(() => true);
+      render(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,134 @@
+/* ---------- Tuning ---------- */
+
+.tune-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-md);
+}
+.tune-now {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-md);
+}
+.tune-now b {
+  color: var(--text);
+  font-weight: 600;
+}
+.set-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.fan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.fan-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: var(--text-base);
+}
+.fan-head b {
+  color: var(--text);
+  font-weight: 600;
+  margin-right: auto;
+}
+.fan-head .mono {
+  font-size: var(--text-sm);
+}
+.curve svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+}
+.curve-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.curve-axis {
+  fill: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+.curve-floor {
+  stroke: var(--muted);
+  stroke-dasharray: 3 3;
+}
+.curve-critical {
+  stroke: var(--hot);
+  stroke-dasharray: 4 3;
+}
+.curve-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.curve-now line {
+  stroke: var(--warn);
+  stroke-width: 1;
+}
+.curve-now circle {
+  fill: var(--warn);
+}
+.curve-point {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+  cursor: grab;
+}
+.curve-point:focus {
+  outline: none;
+}
+.curve-point.active,
+.curve-point:focus-visible {
+  fill: var(--accent);
+}
+.curve-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.apply-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-3);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+  font-size: var(--text-md);
+  color: var(--text-2);
+}
+
+/* Graphics card and fans side by side when there is room for both. */
+.tune-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+
+.tune-status {
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}

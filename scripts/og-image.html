@@ -1,0 +1,121 @@
+<!doctype html>
+<!--
+  The image shown when the website's link is shared: website/assets/img/og.png, 1200 x 630.
+  Not part of the site. To draw it again after changing this file (PowerShell, from the repository root):
+
+    & "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" --headless=new --hide-scrollbars `
+      --window-size=1200,630 --force-device-scale-factor=1 --virtual-time-budget=3000 `
+      --screenshot="$PWD\website\assets\img\og.png" "file:///$($PWD.Path.Replace('\','/'))/scripts/og-image.html"
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>FrameCulprit share image</title>
+    <style>
+      @font-face {
+        font-family: "Space Grotesk";
+        font-weight: 700;
+        src: url("../website/assets/fonts/space-grotesk-latin-700-normal.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Space Grotesk";
+        font-weight: 600;
+        src: url("../website/assets/fonts/space-grotesk-latin-600-normal.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        font-weight: 500;
+        src: url("../website/assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 620px 420px at 100% 0%, rgba(200, 240, 49, 0.16), transparent 70%),
+          #0b0c0e;
+        color: #eef0f2;
+        font-family: "Space Grotesk", sans-serif;
+        position: relative;
+      }
+      .brand {
+        position: absolute;
+        left: 76px;
+        top: 70px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 33px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .brand svg {
+        width: 42px;
+        height: 42px;
+      }
+      h1 {
+        position: absolute;
+        left: 72px;
+        top: 148px;
+        font-size: 117px;
+        line-height: 1.04;
+        font-weight: 700;
+        letter-spacing: -0.035em;
+      }
+      h1 em {
+        font-style: normal;
+        color: #c8f031;
+      }
+      .tag {
+        position: absolute;
+        left: 76px;
+        top: 408px;
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 500;
+        font-size: 21px;
+        letter-spacing: 0.1em;
+        color: #c8cdd3;
+      }
+      .trace {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 1200px;
+        height: 150px;
+      }
+      .cause {
+        position: absolute;
+        left: 676px;
+        top: 466px;
+        padding: 9px 20px;
+        border: 2px solid #8a6a3a;
+        border-radius: 12px;
+        background: #121418;
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 500;
+        font-size: 21px;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M3 18h8.5l3-10 4.5 16 2.5-6H29" fill="none" stroke="#c8f031" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      FrameCulprit
+    </div>
+    <h1>Know <em>why</em> your<br />game stutters.</h1>
+    <p class="tag">FREE FOR WINDOWS · NEVER INJECTS INTO GAMES</p>
+    <svg class="trace" viewBox="0 0 1200 150" aria-hidden="true">
+      <path d="M0 106 L120 105 L240 107 L360 105 L480 106 L600 105 L640 105 L652 20 L664 112 L700 109 L780 106 L900 107 L1020 106 L1200 107 L1200 150 L0 150 Z" fill="rgba(200,240,49,0.09)" />
+      <path d="M0 106 L120 105 L240 107 L360 105 L480 106 L600 105 L640 105 L652 20 L664 112 L700 109 L780 106 L900 107 L1020 106 L1200 107" fill="none" stroke="#c8f031" stroke-width="3" stroke-linejoin="round" />
+      <line x1="652" y1="14" x2="652" y2="150" stroke="#ffb547" stroke-width="2" stroke-dasharray="3 4" />
+    </svg>
+    <div class="cause">44 ms · OneDrive.exe woke up</div>
+  </body>
+</html>

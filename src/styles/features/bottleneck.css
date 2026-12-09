@@ -1,0 +1,215 @@
+/* ---------- Bottleneck check ---------- */
+
+.graph-card .graph {
+  flex: 1;
+  min-height: 200px;
+}
+
+.graph canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.chip-cause {
+  display: inline-block;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.verdict-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.verdict-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  flex: 1;
+}
+
+.verdict-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--surface);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.verdict-headline {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-3xl);
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+
+.verdict-headline.muted {
+  color: var(--text-2);
+}
+
+.verdict-text {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.verdict-try {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-size: var(--text-base);
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.verdict-also {
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.verdict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.verdict-progress {
+  height: 4px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.verdict-progress i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 900ms linear;
+}
+
+.verdict-subhead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.verdict-subhead .label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.verdict-fine {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.evidence {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-md);
+}
+
+.evidence th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  padding: 0 8px 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.evidence td {
+  padding: 7px 8px 7px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  vertical-align: top;
+}
+
+.evidence td:first-child {
+  color: var(--text-2);
+}
+
+.evidence tr.met td:first-child {
+  color: var(--text);
+}
+
+.evidence .mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.evidence .mark {
+  display: inline-block;
+  width: 18px;
+  color: var(--muted);
+}
+
+.evidence tr.met .mark {
+  color: var(--accent);
+}
+
+.tips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tips li {
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  padding: 9px 12px;
+}
+
+.tip-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.tip-setting {
+  color: var(--text);
+  font-size: var(--text-md);
+}
+
+.tip-change {
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  color: var(--accent);
+  text-align: right;
+}
+
+.tip-why {
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}

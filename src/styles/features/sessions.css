@@ -1,0 +1,46 @@
+/* ---------- Session strip and reports ---------- */
+
+.session-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  font-size: var(--text-md);
+  color: var(--text-2);
+}
+
+.session-strip b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.strip-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.report-meta {
+  font-size: var(--text-md);
+  color: var(--text-2);
+  margin-top: -6px;
+}
+
+.report-tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 0;
+}
+
+.report-list {
+  margin: 0;
+}
+
+.comparison td:first-child {
+  white-space: nowrap;
+}

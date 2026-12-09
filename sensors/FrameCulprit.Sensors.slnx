@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="FrameCulprit.Sensors.Tests/FrameCulprit.Sensors.Tests.csproj" />
+  <Project Path="FrameCulprit.Sensors/FrameCulprit.Sensors.csproj" />
+</Solution>

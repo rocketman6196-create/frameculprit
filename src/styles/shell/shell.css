@@ -1,0 +1,461 @@
+/* ---------- The window: menu on the left, the page on the right ---------- */
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  height: 100%;
+}
+
+/* ---------- Menu ---------- */
+
+.rail {
+  position: relative;
+  z-index: var(--z-rail);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
+.rail-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--target);
+  padding: 0 var(--space-2);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-xl);
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.rail-brand svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.rail-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  overflow-y: auto;
+}
+
+/* Settings sits apart, at the bottom. */
+.rail-last {
+  margin-top: auto;
+}
+
+.rail-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  height: var(--target);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-2);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.rail-item svg {
+  flex: none;
+  color: var(--muted);
+  transition: color var(--dur) var(--ease);
+}
+
+.rail-item:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.rail-item[aria-current="page"] {
+  background: var(--accent-12);
+  color: var(--text);
+}
+
+.rail-item[aria-current="page"] svg {
+  color: var(--accent);
+}
+
+/* The page you are on is marked by a bar as well as by colour. */
+.rail-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}
+
+.rail-label {
+  white-space: nowrap;
+}
+
+.rail-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--hot);
+  color: var(--on-accent);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: var(--text-xs);
+  line-height: 20px;
+  text-align: center;
+}
+
+.rail-badge.dot {
+  min-width: 8px;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  background: var(--warn);
+}
+
+.rail-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2) 0;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.rail-foot .mono {
+  color: var(--text-2);
+}
+
+.rail-safe {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- Page ---------- */
+
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-5) var(--space-6) var(--space-4);
+}
+
+.page-title {
+  min-width: 0;
+}
+
+.page-title h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.page-title p {
+  margin-top: 2px;
+  font-size: var(--text-md);
+  color: var(--muted);
+}
+
+.game-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  min-width: 0;
+  padding: 6px 6px 6px var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.game-chip .dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.game-chip .dot.live {
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-12);
+}
+
+.game-chip-text {
+  min-width: 0;
+  padding-right: var(--space-2);
+}
+
+.game-chip .name {
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 28ch;
+}
+
+.game-chip .meta {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.page-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--space-6) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  /* Pages lay themselves out by the room they have, not by the window's width: the menu takes a varying share. */
+  container: page / inline-size;
+}
+
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.notices:empty {
+  display: none;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+/* ---------- Live ---------- */
+
+.live-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--gap);
+}
+
+.live-hw {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+/* ---------- Background ---------- */
+
+.row-background {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+@container page (max-width: 1019px) {
+  .live-top,
+  .row-background {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .live-hw {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Two across leaves the third card alone on its row: let it take the row. */
+  .live-hw > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@container page (max-width: 639px) {
+  .live-hw {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Narrow window: the menu folds to icons ---------- */
+
+@media (max-width: 1099px) {
+  .shell {
+    grid-template-columns: var(--rail-w-slim) minmax(0, 1fr);
+  }
+  .rail {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+    align-items: center;
+  }
+  /* Still read by a screen reader; each item also carries its name as its label. */
+  .rail-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .rail-brand {
+    padding: 0;
+    justify-content: center;
+  }
+  .rail-list {
+    width: 100%;
+  }
+  .rail-item {
+    justify-content: center;
+    padding: 0;
+  }
+  .rail-badge {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    line-height: 16px;
+  }
+  .rail-badge.dot {
+    top: 6px;
+    right: 8px;
+  }
+  .rail-foot {
+    align-items: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .page-head {
+    padding: var(--space-4) var(--space-4) var(--space-3);
+  }
+  .page-scroll {
+    padding: 0 var(--space-4) var(--space-4);
+  }
+  .page-title p {
+    display: none;
+  }
+}
+
+/* ---------- Start-up and crash screens ---------- */
+
+.boot,
+.crash {
+  margin: auto;
+  max-width: 520px;
+  padding: var(--space-8) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.boot {
+  min-height: 100%;
+  justify-content: center;
+}
+
+.boot svg {
+  width: 44px;
+  height: 44px;
+  color: var(--accent);
+}
+
+.boot-title,
+.crash h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+  color: var(--text);
+}
+
+.boot[role="status"] {
+  align-items: center;
+}
+
+.boot[role="status"] .boot-title {
+  font-size: var(--text-lg);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* The mark draws itself while the window waits for its data. */
+.boot[role="status"] svg path {
+  stroke-dasharray: 60;
+  animation: boot-trace 1.4s var(--ease) infinite;
+}
+
+@keyframes boot-trace {
+  from {
+    stroke-dashoffset: 60;
+  }
+  60%,
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.boot p,
+.crash p {
+  font-size: var(--text-base);
+  color: var(--text-2);
+}
+
+.boot .boot-error,
+.crash .crash-error {
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--warn);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.boot-actions,
+.crash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}

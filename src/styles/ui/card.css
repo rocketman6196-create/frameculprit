@@ -1,0 +1,86 @@
+/* ---------- Card ---------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--pad-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  container: card / inline-size;
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 24px;
+}
+
+.card-head .sub {
+  margin-top: var(--space-1);
+  font-size: var(--text-md);
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-head > div {
+  min-width: 0;
+}
+
+.headline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.headline > div:first-child {
+  white-space: nowrap;
+}
+
+.headline .big {
+  font-size: var(--text-6xl);
+}
+
+.headline .unit {
+  font-size: var(--text-2xl);
+}
+
+.peak {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.peak .mono {
+  color: var(--text-2);
+  font-size: var(--text-md);
+}
+
+.note {
+  font-size: var(--text-md);
+  color: var(--muted);
+  min-height: 18px;
+}
+
+/* ---------- Placeholder text inside a card ---------- */
+
+.placeholder {
+  flex: 1;
+  min-height: 96px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  font-size: var(--text-md);
+  text-align: center;
+  padding: var(--space-4);
+}

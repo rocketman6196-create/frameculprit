@@ -1,0 +1,44 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.sw?
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/target-*/
+src-tauri/gen/schemas
+src-tauri/gen/THIRD-PARTY-LICENSES.txt
+
+# Built sidecars (produced by scripts/build-sidecars.ps1)
+src-tauri/binaries/*
+!src-tauri/binaries/.gitkeep
+
+# .NET
+sensors/**/bin/
+sensors/**/obj/
+sensors/**/TestResults/
+
+# Xbox Game Bar widget (gamebar-widget/) build output
+gamebar-widget/bin/
+gamebar-widget/obj/
+gamebar-widget/AppPackages/
+gamebar-widget/BundleArtifacts/
+gamebar-widget/*.user
+
+# Launch video output (made by docs/announce/launch-video/render.mjs)
+docs/announce/launch-video/*.mp4
+docs/announce/launch-video/frame-*.png

@@ -1,0 +1,221 @@
+/* The overlay window is transparent; only the panel is drawn. Sized in CSS pixels, so it scales with DPI. */
+html,
+body {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ov {
+  box-sizing: border-box;
+  width: 264px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(232, 236, 241, 0.1);
+  background: rgba(10, 12, 15, 0.72);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* Streamer: a solid panel stays readable over any scene on a stream. */
+.ov.solid {
+  background: rgba(10, 12, 15, 0.94);
+}
+
+.ov.compact {
+  padding: 8px 12px;
+}
+
+.ov-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ov-fps {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-fps b {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+}
+
+.ov.compact .ov-fps b {
+  font-size: 30px;
+}
+
+.ov.solid .ov-fps b {
+  font-size: 46px;
+}
+
+.ov-fps span {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.ov-lows {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.ov.compact .ov-lows {
+  flex-direction: row;
+  gap: 10px;
+}
+
+.ov-lows b,
+.ov-tile b {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.ov-lows b {
+  font-size: 13px;
+}
+
+.ov-spark {
+  display: block;
+  width: 100%;
+  height: 34px;
+}
+
+.ov-spark path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ov-tiles {
+  display: grid;
+  gap: 4px;
+}
+
+.ov-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 2px 4px;
+  border-radius: 8px;
+  background: rgba(26, 31, 38, 0.8);
+}
+
+.ov-tile span {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.ov-tile b {
+  font-size: 15px;
+}
+
+.ov-tile small {
+  font-size: 10.5px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+.ov-note,
+.ov-foot {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.warn {
+  color: var(--warn) !important;
+}
+
+.hot {
+  color: var(--hot) !important;
+}
+
+/* A recording in progress, a clip just saved. */
+.ov-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--text-2);
+}
+.ov-status b {
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+.rec-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hot);
+  animation: rec-blink 1.2s steps(2, start) infinite;
+}
+@keyframes rec-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* Alerts (Phase 14): a short flash, newest only. */
+.ov-alert {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border-left: 3px solid var(--warn);
+  background: color-mix(in srgb, var(--warn) 16%, rgba(10, 12, 15, 0.85));
+  animation: ov-alert-in 240ms ease-out, ov-alert-pulse 1.2s ease-in-out 2;
+}
+.ov-alert b {
+  display: block;
+  font-size: 13px;
+  color: var(--text);
+}
+.ov-alert span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+@keyframes ov-alert-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes ov-alert-pulse {
+  50% {
+    border-left-color: var(--hot);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ov-alert {
+    animation: none;
+  }
+}

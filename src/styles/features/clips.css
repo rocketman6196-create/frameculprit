@@ -1,0 +1,16 @@
+/* ---------- Clips ---------- */
+
+.clip-path {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  user-select: text;
+}
+
+/* Settings → Recording: the frame-rate buttons with the box for any other number. */
+.fps-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}

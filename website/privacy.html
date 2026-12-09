@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://api.github.com; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>Privacy · FrameCulprit</title>
+    <meta name="description" content="What FrameCulprit and this website do with your data: no telemetry, no accounts, no tracking." />
+    <meta name="theme-color" content="#0b0c0e" />
+    <link rel="canonical" href="https://frameculprit.pages.dev/privacy" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/site.css" />
+    <script src="assets/site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="./">
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 18h8.5l3-10 4.5 16 2.5-6H29" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          FrameCulprit
+        </a>
+        <nav class="nav" aria-label="Sections">
+          <a href="./#features">Features</a>
+          <a href="./#safe">Safety</a>
+          <a href="./#faq">FAQ</a>
+        </nav>
+        <a class="btn primary header-cta" data-download href="https://github.com/rocketman6196-create/frameculprit/releases/latest/download/FrameCulprit-setup.exe">Download</a>
+      </div>
+    </header>
+
+    <main class="page" id="main">
+      <article class="wrap prose">
+        <p class="eyebrow">Privacy</p>
+        <h1>Your data stays on your PC.</h1>
+        <p class="updated">Last updated 8 December 2026</p>
+
+        <p>
+          FrameCulprit has no accounts, no ads and no telemetry. It doesn't collect, sell or share information about you,
+          and neither does this website.
+        </p>
+
+        <h2>The app</h2>
+        <h3>What stays on your PC</h3>
+        <p>
+          Everything FrameCulprit measures (frame times, temperatures, the apps running, network use) is used on your PC
+          and never sent anywhere. Settings, profiles and session history are stored in
+          <code>%LOCALAPPDATA%\com.hitchwise.app</code> and <code>%APPDATA%\com.hitchwise.app</code>. Uninstalling
+          with "Delete the application data" ticked removes them.
+        </p>
+
+        <h3>What goes over the internet</h3>
+        <ul>
+          <li>
+            <strong>Update check.</strong> A minute after it starts and then once a day, FrameCulprit downloads a small
+            file from GitHub that names the newest version, and downloads the installer when there's a new one. GitHub
+            sees your IP address, as with any download. Turn it off in Settings → About.
+          </li>
+          <li>
+            <strong>Ping.</strong> If you choose a server in the Network panel, FrameCulprit sends it one small ping a
+            second. It's off until you choose one.
+          </li>
+          <li>
+            <strong>Links you click</strong>, such as Website or Report a problem, open in your browser.
+          </li>
+        </ul>
+        <p>Nothing else. In particular, the app's built-in browser engine (WebView2) runs with its background networking turned off.</p>
+
+        <h3>Bug reports</h3>
+        <p>
+          Logs and crash files are written to <code>%LOCALAPPDATA%\com.hitchwise.app\logs</code> and stay there.
+          <strong>Copy diagnostics</strong> puts a short report on your clipboard (versions, hardware, permissions and
+          the last crash, with your user name and home folder removed); it's only shared if you paste it into a bug
+          report yourself. Bug reports are public GitHub issues, so don't include anything private.
+        </p>
+
+        <h2>This website</h2>
+        <ul>
+          <li>No cookies, no analytics, no trackers, no third-party fonts or scripts.</li>
+          <li>
+            It's hosted on Cloudflare Pages. Like any web host, Cloudflare processes your IP address to deliver the
+            pages and protect against attacks; see Cloudflare's privacy policy.
+          </li>
+          <li>
+            To show the latest version and the release notes, your browser asks GitHub's public API directly. GitHub
+            sees that request like any other visit.
+          </li>
+          <li>Downloads are served by GitHub Releases.</li>
+        </ul>
+
+        <h2>Questions</h2>
+        <p>
+          Open an issue on the
+          <a href="https://github.com/rocketman6196-create/frameculprit/issues/new/choose">FrameCulprit repository</a>.
+        </p>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>FrameCulprit · free game performance tool for Windows</span>
+        <nav aria-label="Footer">
+          <a href="./">Home</a>
+          <a href="changelog.html">Changelog</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

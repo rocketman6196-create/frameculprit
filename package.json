@@ -1,0 +1,38 @@
+{
+  "name": "frameculprit",
+  "private": true,
+  "version": "1.2.1",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.4.1",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check-version": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-version.ps1",
+    "sidecars": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-sidecars.ps1",
+    "notices": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/collect-licenses.ps1",
+    "bindings": "cd src-tauri && cargo test -p frameculprit-core export_bindings",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@tauri-apps/api": "^2.12.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.0.15"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.3",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^6.1.2",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.4",
+    "vitest": "^5.0.5"
+  }
+}

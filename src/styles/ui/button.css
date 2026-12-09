@@ -1,0 +1,110 @@
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surface-3);
+  border-color: var(--accent-line);
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, white);
+  border-color: color-mix(in srgb, var(--accent) 88%, white);
+}
+
+.btn.danger {
+  background: var(--hot-14);
+  border-color: var(--hot);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.btn.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--hot) 24%, transparent);
+  border-color: var(--hot);
+}
+
+.btn.small {
+  min-height: var(--target-sm);
+  padding: 0 var(--space-3);
+  font-size: var(--text-md);
+}
+
+.btn:disabled,
+.icon-btn:disabled,
+.fix-link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.icon-btn {
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.icon-btn:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.icon-btn.small {
+  width: var(--target-sm);
+  height: var(--target-sm);
+}
+
+/* A link-like button for the next step ("Run as admin →"). */
+.fix-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: var(--text-md);
+  cursor: pointer;
+  text-align: left;
+}
+
+.fix-link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.fix-link.muted {
+  color: var(--text-2);
+}
+
+/* Two or three next steps side by side. */
+.link-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}

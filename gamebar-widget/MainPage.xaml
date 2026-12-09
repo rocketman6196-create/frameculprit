@@ -1,0 +1,17 @@
+<Page
+    x:Class="FrameCulpritWidget.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="#FF0A0C0F">
+    <!-- Shown when the app is opened from the Start menu instead of Game Bar. -->
+    <StackPanel MaxWidth="520" Margin="32" VerticalAlignment="Center" Spacing="14">
+        <TextBlock Text="FrameCulprit for Xbox Game Bar" FontSize="26" FontWeight="Bold" Foreground="{StaticResource Text}" TextWrapping="Wrap" />
+        <TextBlock FontSize="15" Foreground="{StaticResource Text2}" TextWrapping="Wrap"
+                   Text="This widget shows FrameCulprit's live FPS, lows, temperatures and ping inside Xbox Game Bar, so you can see them over fullscreen games too." />
+        <TextBlock FontSize="15" Foreground="{StaticResource Text2}" TextWrapping="Wrap">
+            <Run Text="In a game, press" /> <Run Text="Win+G" FontWeight="SemiBold" Foreground="{StaticResource Text}" /><Run Text=", open the Widgets menu and choose" /> <Run Text="FrameCulprit" FontWeight="SemiBold" Foreground="{StaticResource Text}" /><Run Text=". Pin it to keep it on screen when Game Bar closes." />
+        </TextBlock>
+        <TextBlock FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
+                   Text="The numbers come from the FrameCulprit app, which must be running. Neither one injects anything into your games." />
+    </StackPanel>
+</Page>

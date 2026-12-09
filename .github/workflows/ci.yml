@@ -1,0 +1,64 @@
+# Checks every push and pull request: version, types, frontend tests, sidecar tests, core logic tests, and that
+# the whole app (including its Windows API smoke tests) compiles. The smoke tests themselves need a real desktop
+# session (Explorer, monitors, a GPU), which hosted runners don't have, so they run locally (see README → Tests).
+
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Windows PowerShell 5.1, not pwsh: the pnpm scripts start powershell.exe, and a 5.1 started from pwsh inherits
+# pwsh's module path and can't load its own modules (Get-FileHash fails).
+defaults:
+  run:
+    shell: powershell
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Version
+        run: pnpm check-version
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Frontend tests
+        run: pnpm test
+      - name: Sidecar tests
+        run: dotnet test sensors --nologo
+      # PresentMon (pinned, verified), the sensor sidecar and the licence file: the app's build checks they exist.
+      - name: Sidecars
+        run: pnpm sidecars
+      - name: UI build
+        run: pnpm build
+      - name: Core tests
+        working-directory: src-tauri
+        run: cargo test -p frameculprit-core
+      - name: App compiles (with its tests)
+        working-directory: src-tauri
+        run: cargo test -p frameculprit --no-run

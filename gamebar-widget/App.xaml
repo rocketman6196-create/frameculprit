@@ -1,0 +1,18 @@
+<Application
+    x:Class="FrameCulpritWidget.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    RequestedTheme="Dark">
+    <Application.Resources>
+        <!-- FrameCulprit design tokens (src/styles/tokens.css). -->
+        <SolidColorBrush x:Key="Surface" Color="#E612161B" />
+        <SolidColorBrush x:Key="Tile" Color="#FF1A1F26" />
+        <SolidColorBrush x:Key="Text" Color="#FFE8ECF1" />
+        <SolidColorBrush x:Key="Text2" Color="#FFC9D1DB" />
+        <SolidColorBrush x:Key="Muted" Color="#FF9AA4B2" />
+        <SolidColorBrush x:Key="Accent" Color="#FF3EC6FF" />
+        <SolidColorBrush x:Key="Warn" Color="#FFFFB547" />
+        <SolidColorBrush x:Key="Hot" Color="#FFFF6B5E" />
+        <FontFamily x:Key="Mono">Consolas</FontFamily>
+    </Application.Resources>
+</Application>

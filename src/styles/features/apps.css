@@ -1,0 +1,100 @@
+/* ---------- Background apps ---------- */
+
+.apps {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-md);
+}
+
+.apps th {
+  text-align: left;
+  font-weight: 500;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  padding: 0 10px 8px 0;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.apps td {
+  padding: 6px 10px 6px 0;
+  height: 44px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-2);
+  vertical-align: middle;
+}
+
+.apps tr:last-child td {
+  border-bottom: none;
+}
+
+.apps .num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding-left: var(--space-4);
+}
+
+.apps th.num {
+  font-family: var(--font-body);
+}
+
+.apps .app-name {
+  max-width: 0;
+  width: 100%;
+}
+
+.apps .app-name .name {
+  display: block;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.apps .app-name .procs {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.apps .action {
+  text-align: right;
+  white-space: nowrap;
+  padding-right: 0;
+  padding-left: 6px;
+}
+
+.apps .protected,
+.apps .closing {
+  font-size: var(--text-md);
+  color: var(--muted);
+}
+
+.apps tr.has-failure td {
+  border-bottom: none;
+}
+
+.apps tr.failure td {
+  height: auto;
+  padding-top: 0;
+  font-size: var(--text-md);
+}
+
+.apps-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-md);
+  color: var(--text-2);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

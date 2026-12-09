@@ -1,0 +1,96 @@
+/* ---------- Reports, A/B compare and the recording strip ---------- */
+
+.rec-strip {
+  border-color: color-mix(in srgb, var(--hot) 45%, var(--border));
+}
+.rec-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--hot);
+  vertical-align: middle;
+  animation: rec-blink 1.2s steps(2, start) infinite;
+}
+@keyframes rec-blink {
+  to {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-dot {
+    animation: none;
+  }
+}
+
+.pct-chart {
+  margin: var(--space-4) 0 0;
+}
+.pct-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.pct-chart text {
+  fill: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+.pct-chart .grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.pct-chart .line {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.pct-chart .line.a {
+  stroke: var(--accent);
+}
+.pct-chart .line.b {
+  stroke: var(--muted);
+  stroke-dasharray: 6 4;
+}
+.pct-chart figcaption {
+  margin-top: 6px;
+  font-size: var(--text-md);
+  color: var(--muted);
+}
+.pct-chart .key {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  margin: 0 4px 3px 8px;
+  vertical-align: middle;
+  border-top: 2.5px solid var(--accent);
+}
+.pct-chart .key.a {
+  margin-left: 0;
+}
+.pct-chart .key.b {
+  border-top: 2.5px dashed var(--muted);
+}
+
+.changes {
+  margin-top: 14px;
+}
+.changes ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--text-2);
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+}
+
+.report-note {
+  margin: var(--space-3) 0 0;
+  color: var(--text-2);
+  font-size: var(--text-md);
+  user-select: text;
+}

@@ -1,0 +1,107 @@
+/* ---------- Temperature bar ---------- */
+
+.tbar {
+  position: relative;
+  padding-top: 18px;
+}
+
+.tbar-track {
+  position: relative;
+  height: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.tbar-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transition: transform 600ms var(--ease), background-color var(--dur-slow) var(--ease);
+  will-change: transform;
+}
+
+.tbar-fill.normal {
+  background: var(--accent);
+}
+.tbar-fill.warm {
+  background: var(--warn);
+}
+.tbar-fill.hot {
+  background: var(--hot);
+}
+
+.tbar-tick {
+  position: absolute;
+  bottom: -4px;
+  width: 2px;
+  height: 16px;
+  margin-left: -1px;
+  background: var(--hot);
+  border-radius: var(--radius-xs);
+}
+
+.tbar-peak {
+  position: absolute;
+  bottom: 0;
+  width: 2px;
+  height: 8px;
+  margin-left: -1px;
+  background: var(--text-2);
+  opacity: 0.55;
+}
+
+.tbar-tick-label {
+  position: absolute;
+  top: 0;
+  transform: translateX(-100%);
+  padding-right: 6px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--hot);
+  white-space: nowrap;
+}
+
+/* ---------- Stacked bar ---------- */
+
+.sbar {
+  display: flex;
+  height: 10px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--surface-2);
+  gap: 2px;
+}
+
+.sbar > span {
+  min-width: 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  margin-top: var(--space-2);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-xs);
+  display: inline-block;
+}
+
+.legend b {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--text-2);
+}

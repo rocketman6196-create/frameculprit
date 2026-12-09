@@ -1,0 +1,78 @@
+# Builds, signs and publishes a release when a version tag is pushed (git tag v1.0.1 && git push origin v1.0.1).
+# The installers go to the Releases of the public repository rocketman6196-create/frameculprit. See docs/RELEASING.md.
+#
+# Secrets:
+#   TAURI_SIGNING_PRIVATE_KEY           contents of %USERPROFILE%\.tauri\hitchwise-updater.key
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password
+#   RELEASES_TOKEN                      fine-grained token: Contents read and write on frameculprit only
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+# Windows PowerShell 5.1, not pwsh: the pnpm scripts start powershell.exe, and a 5.1 started from pwsh inherits
+# pwsh's module path and can't load its own modules (Get-FileHash fails).
+defaults:
+  run:
+    shell: powershell
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Tag matches the app version
+        run: scripts/check-version.ps1 -Tag "${{ github.ref_name }}"
+      - run: pnpm install --frozen-lockfile
+      # One command per step: Windows PowerShell doesn't stop a multi-line script when a native command fails.
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: dotnet test sensors --nologo
+      - name: Core tests
+        working-directory: src-tauri
+        run: cargo test -p frameculprit-core
+
+      # beforeBuildCommand builds the sidecars (PresentMon pinned and verified), the licence file and the UI.
+      - name: Build and sign
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: pnpm tauri build --config src-tauri/tauri.release.conf.json
+
+      - name: Publish to the releases repository
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: scripts/make-release.ps1
+
+      - name: Keep the build for 30 days
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frameculprit-${{ github.ref_name }}
+          path: src-tauri/target/release-upload/
+          retention-days: 30
+          if-no-files-found: ignore

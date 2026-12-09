@@ -1,0 +1,406 @@
+/* ---------- Text fields and selects ---------- */
+
+.input {
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-md);
+  user-select: text;
+  transition: border-color var(--dur) var(--ease);
+}
+
+.input::placeholder {
+  color: var(--muted);
+}
+
+.input:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-24);
+}
+
+.input:disabled {
+  opacity: 0.5;
+}
+
+.select {
+  width: 100%;
+  cursor: pointer;
+}
+
+/* A label over a control. */
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---------- Switch and its row ---------- */
+
+.toggle-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.toggle-title {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.toggle-row p {
+  margin-top: 2px;
+  font-size: var(--text-md);
+  color: var(--muted);
+  max-width: 68ch;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  margin-top: 2px;
+  padding: 0;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform var(--dur) var(--ease), background-color var(--dur) var(--ease);
+}
+
+.switch[aria-checked="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* On is marked by where the knob is as well as by colour. */
+.switch[aria-checked="true"]::after {
+  transform: translateX(18px);
+  background: var(--on-accent);
+}
+
+.switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---------- Accent picker ---------- */
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--target);
+  padding: 0 var(--space-3) 0 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--text-md);
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease);
+}
+
+.swatch i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.swatch:hover {
+  border-color: var(--border-strong);
+}
+
+.swatch[aria-pressed="true"] {
+  border-color: var(--text-2);
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+/* ---------- Lists of facts ---------- */
+
+.status-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  font-size: var(--text-md);
+  align-items: baseline;
+}
+
+.status-list dt {
+  color: var(--muted);
+}
+
+.status-list dd {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.command {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  user-select: text;
+}
+
+/* ---------- Check boxes and thresholds ---------- */
+
+.check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.check-list label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.check-list input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+.thresholds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.threshold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  color: var(--text-2);
+}
+
+.threshold .input {
+  width: 84px;
+}
+
+/* ---------- Lists you add to ---------- */
+
+.add-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  max-width: 520px;
+}
+
+.add-form.two {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+.add-form .btn {
+  height: 36px;
+  min-height: 36px;
+}
+
+.chip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.chip-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 3px 3px 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.chip-list button {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.chip-list button:hover {
+  color: var(--text);
+  background: var(--border);
+}
+
+.chip-list svg {
+  width: 14px;
+  height: 14px;
+}
+
+.game-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 520px;
+}
+
+.game-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  font-size: var(--text-md);
+}
+
+.game-list b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.game-list .mono {
+  font-size: var(--text-sm);
+  margin-left: 6px;
+}
+
+/* ---------- Slider ---------- */
+
+.range-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.range-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+.range-head .mono {
+  color: var(--accent);
+  font-size: var(--text-md);
+}
+
+.range-row input[type="range"] {
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.range-row input[type="range"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.range-row p {
+  font-size: var(--text-md);
+  color: var(--muted);
+}
+
+/* ---------- Corner picker and hotkey button ---------- */
+
+.corner-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  max-width: 320px;
+}
+
+.corner-grid button {
+  min-height: 36px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--text-md);
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease);
+}
+
+.corner-grid button:hover {
+  border-color: var(--border-strong);
+}
+
+.corner-grid button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-12);
+  color: var(--text);
+}
+
+.btn.hotkey {
+  justify-content: flex-start;
+  min-width: 220px;
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+}
+
+.btn.hotkey.recording {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
