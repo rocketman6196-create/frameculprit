@@ -40,7 +40,7 @@ also a form for beta test reports) and paste them. Diagnostics list versions, ha
 
 ## Price
 
-FrameCulprit is free: no account, no ads, no paid tier.
+FrameCulprit is free: no account, no ads.
 
 ---
 
