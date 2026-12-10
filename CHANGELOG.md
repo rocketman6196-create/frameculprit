@@ -3,6 +3,13 @@
 Each version's section becomes its release notes and what the in-app update banner links to. Write for players:
 what changed for them, not how.
 
+## Unreleased
+
+- **Recording is easier to find.** It has its own page in the menu (Ctrl+6): start and stop a recording, save
+  the instant replay, find your last clip, and all the recording settings, which moved there from Settings. Every
+  page also has a Record button at the top, next to the game; while you record it shows the time and a Stop
+  button. With no game running it tells you to start one first. Settings is now Ctrl+7.
+
 ## 1.2.1 - 2026-12-09
 
 - **Fixed: the recording strip offered a hotkey that didn't work.** When another app already uses your recording

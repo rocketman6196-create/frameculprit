@@ -132,6 +132,10 @@
   background: var(--warn);
 }
 
+.rail-badge.dot.rec {
+  background: var(--hot);
+}
+
 .rail-foot {
   display: flex;
   flex-direction: column;
@@ -186,6 +190,40 @@
 .page-title p {
   margin-top: 2px;
   font-size: var(--text-md);
+  color: var(--muted);
+}
+
+/* The header's right side: the Record button, then the game. */
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.record-btn {
+  gap: var(--space-2);
+  min-height: 48px;
+  border-radius: var(--radius-lg);
+}
+
+.record-btn svg {
+  color: var(--hot);
+}
+
+.record-btn.live {
+  background: var(--hot-14);
+  border-color: var(--hot);
+  color: var(--text);
+}
+
+/* No game: still focusable and clickable (it opens the Recording page), but reads as not ready. */
+.record-btn.idle {
+  color: var(--muted);
+}
+
+.record-btn.idle svg {
   color: var(--muted);
 }
 

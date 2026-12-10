@@ -1,7 +1,6 @@
 import { useRef } from "react";
 import { AboutSection } from "../features/AboutSection";
 import { AlertSettings } from "../features/AlertSettings";
-import { ClipSettings } from "../features/ClipSettings";
 import { GamesSettings } from "../features/GamesSettings";
 import { GeneralSettings } from "../features/GeneralSettings";
 import { HardwareSettings } from "../features/HardwareSettings";
@@ -59,9 +58,6 @@ export function SettingsPage() {
             status={snapshot?.overlay ?? null}
             onChange={(overlay) => update({ overlay })}
           />
-        )}
-        {section === "clips" && (
-          <ClipSettings clips={settings.clips} hotkeyMessage={snapshot?.clips.hotkeyMessage ?? null} onChange={(clips) => update({ clips })} />
         )}
         {section === "alerts" && <AlertSettings alerts={settings.alerts} unit={settings.tempUnit} onChange={(alerts) => update({ alerts })} />}
         {section === "games" && (

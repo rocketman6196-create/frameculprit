@@ -4,7 +4,7 @@ import { EXPLAIN } from "../lib/explain";
 import { PAGES, shortcutFor, type Page } from "../lib/nav";
 import { useStore } from "../lib/store";
 import { hint } from "../ui/hint";
-import { CheckIcon, GearIcon, HistoryIcon, LayersIcon, LiveIcon, Logo, ShieldIcon, SlidersIcon } from "../ui/icons";
+import { CheckIcon, GearIcon, HistoryIcon, LayersIcon, LiveIcon, Logo, RecordIcon, ShieldIcon, SlidersIcon } from "../ui/icons";
 
 const ICON: Record<Page, ReactNode> = {
   live: <LiveIcon />,
@@ -12,6 +12,7 @@ const ICON: Record<Page, ReactNode> = {
   history: <HistoryIcon />,
   tuning: <SlidersIcon />,
   check: <CheckIcon />,
+  recording: <RecordIcon />,
   settings: <GearIcon />,
 };
 
@@ -21,10 +22,18 @@ export function NavRail({ footprint }: { footprint: Footprint | null }) {
   const go = useStore((s) => s.go);
   const problems = useStore((s) => s.setup?.problems ?? 0);
   const tuned = useStore((s) => s.snapshot?.tuning.custom ?? false);
+  const recording = useStore((s) => s.snapshot?.clips.recording ?? false);
 
   const item = (p: (typeof PAGES)[number]) => {
     // What the badge says, in words: colour and a number alone don't reach everyone.
-    const note = p.id === "check" && problems > 0 ? `${problems} to fix` : p.id === "tuning" && tuned ? "custom settings applied" : null;
+    const note =
+      p.id === "check" && problems > 0
+        ? `${problems} to fix`
+        : p.id === "tuning" && tuned
+          ? "custom settings applied"
+          : p.id === "recording" && recording
+            ? "recording now"
+            : null;
     return (
       <li key={p.id} className={p.id === "settings" ? "rail-last" : undefined}>
         <button
@@ -40,6 +49,7 @@ export function NavRail({ footprint }: { footprint: Footprint | null }) {
           <span className="rail-label">{p.label}</span>
           {p.id === "check" && problems > 0 && <span className="rail-badge">{problems}</span>}
           {p.id === "tuning" && tuned && <span className="rail-badge dot" />}
+          {p.id === "recording" && recording && <span className="rail-badge dot rec" />}
         </button>
       </li>
     );

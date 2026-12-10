@@ -52,7 +52,7 @@ impl HotkeyListener {
                                 Some(h) => RegisterHotKey(None, ID, HOT_KEY_MODIFIERS(h.modifiers) | MOD_NOREPEAT, h.vk)
                                     .map_err(|_| {
                                         format!(
-                                            "Another app already uses {}. Pick a different hotkey in Settings.",
+                                            "Another app already uses {}. Pick a different hotkey.",
                                             hotkey::format(h)
                                         )
                                     }),

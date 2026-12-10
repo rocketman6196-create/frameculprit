@@ -615,7 +615,7 @@ impl Clips {
     /// The replay hotkey: saves the last `replay_s` seconds. Blocks for a moment, so call it off the UI thread.
     pub fn save_replay(&self) -> Result<String, String> {
         if !self.s.capturing.load(Ordering::Relaxed) || !self.s.replay_on.load(Ordering::Relaxed) {
-            return Err("Instant replay isn't running. Turn it on in Settings \u{2192} Recording; it records while a game runs.".into());
+            return Err("Instant replay isn't running. Turn it on on the Recording page; it records while a game runs.".into());
         }
         let out = self.output_path("replay")?;
         // Close the segment being written so the clip reaches up to now.

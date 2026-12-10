@@ -60,7 +60,7 @@ element (`.verdict-card`, `.graph-card`, `.apps-card`, `.net-card`, `.frames`), 
 bottleneck check to finish "Analysing" first.
 
 The recording pictures: `rec-strip.webp` is the `.rec-strip` element of `http://localhost:1420/?admin&rec`, and
-`rec-rate.webp` the "Frame rate" section of Settings → Recording, both at 1440 px wide and twice the pixel density.
+`rec-rate.webp` the "Frame rate" section of the Recording page (Ctrl+6), both at 1440 px wide and twice the pixel density.
 
 Feature tiles show each card no larger than it appears in the app (`w-417`, `w-519`, `w-584` in `site.css` hold the
 widths); a new picture needs its own width class if it should keep that rule.

@@ -13,7 +13,7 @@ const FPS_PRESETS = [30, 60, 120, 144, 240];
 const MIN_FPS = 15;
 const MAX_FPS = 240;
 
-/** Settings → Recording: recording and instant replay, frame rate, quality, audio and where files go. */
+/** The Recording page's settings: the hotkeys, instant replay, frame rate, quality, audio and where files go. */
 export function ClipSettings({
   clips,
   hotkeyMessage,
@@ -39,7 +39,7 @@ export function ClipSettings({
     <>
       <Section
         title="Recording"
-        about="While a game runs, the hotkey starts a recording of its window and stops it again. The Record button at the top of this window does the same."
+        about="While a game runs, the hotkey starts a recording of its window and stops it again. The Record button at the top of every page does the same."
       >
         <div className="field">
           <div className="field-label">Start and stop recording</div>
