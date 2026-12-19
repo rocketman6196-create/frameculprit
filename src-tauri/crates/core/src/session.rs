@@ -80,13 +80,15 @@ impl FrameHistogram {
 
     /// FPS at the 99th / 99.9th percentile frame time, with the same minimum frame counts as the live view.
     pub fn lows(&self) -> (Option<f32>, Option<f32>) {
-        let low = |p: f64, min: u64| (self.frames >= min).then(|| self.percentile_ms(p)).flatten().map(|ms| 1000.0 / ms);
+        let low =
+            |p: f64, min: u64| (self.frames >= min).then(|| self.percentile_ms(p)).flatten().map(|ms| 1000.0 / ms);
         (low(0.99, 100), low(0.999, 1000))
     }
 }
 
 /// Percentiles of frame time stored with each report, for the A/B chart (0.999 is the 0.1% low).
-pub const PCT_POINTS: [f64; 16] = [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.97, 0.99, 0.995, 0.999];
+pub const PCT_POINTS: [f64; 16] =
+    [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.97, 0.99, 0.995, 0.999];
 
 /// A whole play session, or a timed benchmark run. Benchmarks were removed in 1.2.0; the kind stays so the runs
 /// saved before still open.
@@ -140,7 +142,12 @@ pub struct SessionReport {
     /// Frames captured; 0 when frame timing was off.
     #[ts(type = "number")]
     pub frames: u64,
+    /// With Frame Generation, this counts the generated frames too.
     pub avg_fps: Option<f32>,
+    /// Frames the game rendered a second, when Frame Generation added others. The lows, stutters and percentiles are
+    /// of these frames.
+    #[serde(default)]
+    pub rendered_fps: Option<f32>,
     pub low1_fps: Option<f32>,
     pub low01_fps: Option<f32>,
     pub stutters: u32,
@@ -205,7 +212,8 @@ impl SessionRecorder {
         }
     }
 
-    /// The report, given the capture's frame data for the whole session.
+    /// The report, given the capture's frame data for the whole session: `frames` are the rendered ones, and
+    /// `generated` is how many Frame Generation added on top.
     #[allow(clippy::too_many_arguments)]
     pub fn finish(
         &self,
@@ -214,11 +222,14 @@ impl SessionRecorder {
         started_ms: f64,
         ended_ms: f64,
         frames: &FrameHistogram,
+        generated: u64,
         stutters: u32,
         causes: Vec<CauseCount>,
         profile: Option<String>,
     ) -> SessionReport {
         let (low1, low01) = frames.lows();
+        let shown = frames.frames() + generated;
+        let per_frame = if frames.frames() > 0 { shown as f32 / frames.frames() as f32 } else { 1.0 };
         let total: u32 = self.verdicts.values().sum();
         let top = self.verdicts.iter().max_by_key(|(k, n)| (**n, std::cmp::Reverse(**k as u8)));
         SessionReport {
@@ -228,8 +239,10 @@ impl SessionRecorder {
             started_ms,
             ended_ms,
             duration_s: ((ended_ms - started_ms) / 1000.0).max(0.0),
-            frames: frames.frames(),
-            avg_fps: frames.avg_fps(),
+            frames: shown,
+            avg_fps: frames.avg_fps().map(|fps| fps * per_frame),
+            // A few generated frames in a long session (a menu, a quick try) aren't worth a second number.
+            rendered_fps: frames.avg_fps().filter(|_| per_frame >= 1.05),
             low1_fps: low1,
             low01_fps: low01,
             stutters,
@@ -281,7 +294,10 @@ pub fn compare(cur: &SessionReport, prev: &SessionReport) -> Vec<Comparison> {
         let (change, better) = match (c, p) {
             (Some(c), Some(p)) => {
                 let d = c - p;
-                (Some(format!("{}{:.0} °C", if d >= 0.0 { "+" } else { "−" }, d.abs())), (d.abs() >= 2.0).then_some(d < 0.0))
+                (
+                    Some(format!("{}{:.0} °C", if d >= 0.0 { "+" } else { "−" }, d.abs())),
+                    (d.abs() >= 2.0).then_some(d < 0.0),
+                )
             }
             _ => (None, None),
         };
@@ -293,6 +309,9 @@ pub fn compare(cur: &SessionReport, prev: &SessionReport) -> Vec<Comparison> {
         pct_line("1% low", cur.low1_fps, prev.low1_fps, true),
         pct_line("0.1% low", cur.low01_fps, prev.low01_fps, true),
     ];
+    if cur.rendered_fps.is_some() && prev.rendered_fps.is_some() {
+        lines.insert(1, pct_line("Rendered FPS", cur.rendered_fps, prev.rendered_fps, true));
+    }
     let (cs, ps) = (cur.stutters_per_hour(), prev.stutters_per_hour());
     let mut stutters = pct_line("Stutters per hour", cs, ps, false);
     if let (Some(c), Some(p)) = (cs, ps) {
@@ -312,10 +331,10 @@ pub fn compare(cur: &SessionReport, prev: &SessionReport) -> Vec<Comparison> {
 pub fn changes(cur: &SessionReport, prev: &SessionReport) -> Vec<String> {
     let mut out = Vec::new();
     let mut line = |what: &str, a: &Option<String>, b: &Option<String>| {
-        if let (Some(now), Some(before)) = (a, b) {
-            if now != before {
-                out.push(format!("{what}: {before} \u{2192} {now}"));
-            }
+        if let (Some(now), Some(before)) = (a, b)
+            && now != before
+        {
+            out.push(format!("{what}: {before} \u{2192} {now}"));
         }
     };
     line("Graphics card", &cur.env.gpu, &prev.env.gpu);
@@ -405,6 +424,28 @@ mod tests {
     }
 
     #[test]
+    fn generated_frames_count_in_the_average_and_are_told_apart() {
+        let mut h = FrameHistogram::default();
+        for _ in 0..1000 {
+            h.push(20.0);
+        }
+        let finish = |generated| {
+            SessionRecorder::default().finish("g.exe", "G", 0.0, 20_000.0, &h, generated, 0, Vec::new(), None)
+        };
+        let with = finish(1500);
+        assert_eq!(with.frames, 2500);
+        assert!((with.avg_fps.unwrap() - 125.0).abs() < 0.01);
+        assert!((with.rendered_fps.unwrap() - 50.0).abs() < 0.01);
+        assert!((with.low1_fps.unwrap() - 50.0).abs() < 0.5);
+        let without = finish(0);
+        assert_eq!((without.frames, without.rendered_fps), (1000, None));
+        assert!((without.avg_fps.unwrap() - 50.0).abs() < 0.01);
+
+        assert!(compare(&with, &with).iter().any(|l| l.label == "Rendered FPS"));
+        assert!(!compare(&with, &without).iter().any(|l| l.label == "Rendered FPS"));
+    }
+
+    #[test]
     fn lows_need_enough_frames_and_garbage_is_ignored() {
         let mut h = FrameHistogram::default();
         for _ in 0..150 {
@@ -449,12 +490,24 @@ mod tests {
     fn changes_name_what_differs_between_runs() {
         let mut a = report(240.0, 180.0, 0, 70.0);
         let mut b = a.clone();
-        a.env = RunEnv { gpu_driver: Some("32.0.15.6094".into()), windows: Some("Windows 11 (build 26100.1)".into()), ..Default::default() };
-        b.env = RunEnv { gpu_driver: Some("32.0.15.6614".into()), windows: Some("Windows 11 (build 26100.1)".into()), game_version: Some("1.0".into()), ..Default::default() };
+        a.env = RunEnv {
+            gpu_driver: Some("32.0.15.6094".into()),
+            windows: Some("Windows 11 (build 26100.1)".into()),
+            ..Default::default()
+        };
+        b.env = RunEnv {
+            gpu_driver: Some("32.0.15.6614".into()),
+            windows: Some("Windows 11 (build 26100.1)".into()),
+            game_version: Some("1.0".into()),
+            ..Default::default()
+        };
         b.profile = Some("Default".into());
         assert_eq!(
             changes(&b, &a),
-            vec!["Graphics driver: 32.0.15.6094 \u{2192} 32.0.15.6614".to_owned(), "Profile: none \u{2192} Default".to_owned()],
+            vec![
+                "Graphics driver: 32.0.15.6094 \u{2192} 32.0.15.6614".to_owned(),
+                "Profile: none \u{2192} Default".to_owned()
+            ],
             "unknown on one side isn't a change"
         );
         assert!(changes(&a, &a).is_empty());

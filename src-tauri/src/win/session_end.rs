@@ -9,8 +9,8 @@ use std::thread;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, MSG, RegisterClassW, WINDOW_EX_STYLE, WM_ENDSESSION,
-    WM_QUERYENDSESSION, WNDCLASSW, WS_OVERLAPPED,
+    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, MSG, RegisterClassW, WINDOW_EX_STYLE,
+    WM_ENDSESSION, WM_QUERYENDSESSION, WNDCLASSW, WS_OVERLAPPED,
 };
 use windows::core::w;
 
@@ -24,7 +24,12 @@ pub fn watch(on_end: impl Fn() + Send + Sync + 'static) {
     }
     let _ = thread::Builder::new().name("session-end".into()).spawn(|| unsafe {
         let Ok(instance) = GetModuleHandleW(None) else { return };
-        let class = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: instance.into(), lpszClassName: w!("FrameCulpritSessionEnd"), ..Default::default() };
+        let class = WNDCLASSW {
+            lpfnWndProc: Some(proc),
+            hInstance: instance.into(),
+            lpszClassName: w!("FrameCulpritSessionEnd"),
+            ..Default::default()
+        };
         if RegisterClassW(&class) == 0 {
             return;
         }
@@ -57,10 +62,10 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
         // Never stand in the way of a shutdown.
         WM_QUERYENDSESSION => LRESULT(1),
         WM_ENDSESSION => {
-            if wparam.0 != 0 {
-                if let Some(f) = ON_END.get() {
-                    f();
-                }
+            if wparam.0 != 0
+                && let Some(f) = ON_END.get()
+            {
+                f();
             }
             LRESULT(0)
         }

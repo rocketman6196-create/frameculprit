@@ -1,0 +1,4 @@
+# The code was written to 120 columns from the start; these two settings match it, so `cargo fmt` only rewraps a
+# few lines instead of reflowing every file. CI checks with `cargo fmt --all --check`.
+max_width = 120
+use_small_heuristics = "Max"

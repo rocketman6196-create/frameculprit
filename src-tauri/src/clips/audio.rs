@@ -2,47 +2,26 @@
 //! 48 kHz stereo PCM. Runs on its own thread while clips are capturing; reads only the mixed output, never a game's
 //! audio stream.
 
-use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
+use frameculprit_core::clips::{SOUND_FRAME, SoundTrack};
 use windows::Win32::Media::Audio::{
-    AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, AUDCLNT_STREAMFLAGS_LOOPBACK,
-    AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator, MMDeviceEnumerator,
-    WAVE_FORMAT_PCM, WAVEFORMATEX, eConsole, eRender,
+    AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR, AUDCLNT_SHAREMODE_SHARED,
+    AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, AUDCLNT_STREAMFLAGS_LOOPBACK, AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
+    IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator, MMDeviceEnumerator, WAVE_FORMAT_PCM, WAVEFORMATEX,
+    eConsole, eRender,
 };
 use windows::Win32::System::Com::{CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize};
 
 pub const SAMPLE_RATE: u32 = 48_000;
 pub const CHANNELS: u16 = 2;
-pub const BLOCK_ALIGN: usize = 4;
-/// Two seconds; older audio is dropped if nobody drains it.
-const MAX_BUFFERED: usize = SAMPLE_RATE as usize * BLOCK_ALIGN * 2;
+pub const BLOCK_ALIGN: usize = SOUND_FRAME;
 
-/// PCM captured since the last drain.
-#[derive(Default)]
-pub struct AudioBuffer {
-    data: Mutex<VecDeque<u8>>,
-}
-
-impl AudioBuffer {
-    /// Takes up to `frames` sample frames.
-    pub fn take(&self, frames: usize) -> Vec<u8> {
-        let Ok(mut d) = self.data.lock() else { return Vec::new() };
-        let n = (frames * BLOCK_ALIGN).min(d.len()) / BLOCK_ALIGN * BLOCK_ALIGN;
-        d.drain(..n).collect()
-    }
-
-    fn push(&self, bytes: &[u8]) {
-        if let Ok(mut d) = self.data.lock() {
-            d.extend(bytes);
-            let excess = d.len().saturating_sub(MAX_BUFFERED);
-            d.drain(..excess - excess % BLOCK_ALIGN);
-        }
-    }
-}
+/// What was heard and not written yet, shared with the thread that writes the files.
+pub type Sound = Arc<Mutex<SoundTrack>>;
 
 pub struct LoopbackCapture {
     stop: Arc<AtomicBool>,
@@ -50,13 +29,13 @@ pub struct LoopbackCapture {
 }
 
 impl LoopbackCapture {
-    pub fn start(buffer: Arc<AudioBuffer>) -> Self {
+    pub fn start(sound: Sound) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let s = stop.clone();
         let thread = std::thread::Builder::new()
             .name("clips-audio".into())
             .spawn(move || {
-                if let Err(e) = run(&buffer, &s) {
+                if let Err(e) = run(&sound, &s) {
                     log::warn!("clip audio unavailable: {e}");
                 }
             })
@@ -74,7 +53,7 @@ impl Drop for LoopbackCapture {
     }
 }
 
-fn run(buffer: &AudioBuffer, stop: &AtomicBool) -> windows::core::Result<()> {
+fn run(sound: &Mutex<SoundTrack>, stop: &AtomicBool) -> windows::core::Result<()> {
     unsafe {
         let init = CoInitializeEx(None, COINIT_MULTITHREADED);
         let result = (|| {
@@ -93,7 +72,9 @@ fn run(buffer: &AudioBuffer, stop: &AtomicBool) -> windows::core::Result<()> {
             // 200 ms buffer; Windows converts the mix format to ours.
             client.Initialize(
                 AUDCLNT_SHAREMODE_SHARED,
-                AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
+                AUDCLNT_STREAMFLAGS_LOOPBACK
+                    | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM
+                    | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
                 2_000_000,
                 0,
                 &format,
@@ -111,12 +92,20 @@ fn run(buffer: &AudioBuffer, stop: &AtomicBool) -> windows::core::Result<()> {
                     let mut data = std::ptr::null_mut();
                     let mut frames = 0u32;
                     let mut flags = 0u32;
-                    capture.GetBuffer(&mut data, &mut frames, &mut flags, None, None)?;
+                    // When it was heard, on the pictures' clock and in its unit (100 ns).
+                    let mut heard = 0u64;
+                    capture.GetBuffer(&mut data, &mut frames, &mut flags, None, Some(&mut heard))?;
+                    let heard = (flags & AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR.0 as u32 == 0).then_some(heard as i64);
                     let len = frames as usize * BLOCK_ALIGN;
+                    let push = |pcm: &[u8]| {
+                        if let Ok(mut s) = sound.lock() {
+                            s.push(heard, pcm);
+                        }
+                    };
                     if flags & AUDCLNT_BUFFERFLAGS_SILENT.0 as u32 != 0 || data.is_null() {
-                        buffer.push(&vec![0u8; len]);
+                        push(&vec![0u8; len]);
                     } else {
-                        buffer.push(std::slice::from_raw_parts(data, len));
+                        push(std::slice::from_raw_parts(data, len));
                     }
                     capture.ReleaseBuffer(frames)?;
                 }

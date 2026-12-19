@@ -70,8 +70,9 @@ export function FrameTimeGraph({ live }: { live: boolean }) {
       // Scale to typical frames with headroom; isolated spikes may run off the top (their chip has the value).
       const maxes = cols.filter((c): c is Column => c != null).map((c) => c.max).sort((a, b) => a - b);
       const means = cols.filter((c): c is Column => c != null).map((c) => c.mean).sort((a, b) => a - b);
-      const p98 = maxes.length ? maxes[Math.floor(maxes.length * 0.98)] : 16.7;
-      const median = means.length ? means[Math.floor(means.length / 2)] : 8;
+      // Defaults while there are no frames yet.
+      const p98 = maxes[Math.floor(maxes.length * 0.98)] ?? 16.7;
+      const median = means[Math.floor(means.length / 2)] ?? 8;
       const { max: yMax, step } = niceScale(Math.max(p98 * 1.15, median * 3));
       const y = (ms: number) => PAD.top + plotH - (Math.min(ms, yMax) / yMax) * plotH;
       const xOf = (t: number) => PAD.left + ((t - ((latest ?? 0) - GRAPH_WINDOW_MS)) / GRAPH_WINDOW_MS) * plotW;

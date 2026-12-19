@@ -5,8 +5,8 @@
 use std::path::PathBuf;
 
 use frameculprit_core::diagnostics;
-use tauri::plugin::TauriPlugin;
 use tauri::Runtime;
+use tauri::plugin::TauriPlugin;
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy};
 
 /// The app identifier, which names its folders. `tauri.conf.json` holds the same value; a test keeps them equal.
@@ -56,7 +56,8 @@ pub fn install_panic_hook() {
         let backtrace = std::backtrace::Backtrace::force_capture().to_string();
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
         let stamp = diagnostics::file_timestamp(now);
-        let text = diagnostics::crash_report(env!("CARGO_PKG_VERSION"), &stamp, &thread, &message, &location, &backtrace);
+        let text =
+            diagnostics::crash_report(env!("CARGO_PKG_VERSION"), &stamp, &thread, &message, &location, &backtrace);
         log::error!("panic on thread {thread} at {location}: {message}");
         if let Some(dir) = dir() {
             let _ = std::fs::create_dir_all(&dir);

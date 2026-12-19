@@ -37,6 +37,8 @@ pub struct Snapshot {
     pub alerts: Vec<crate::alerts::Alert>,
     pub clips: crate::clips::ClipStatus,
     pub tuning: crate::tuning::TuningStatus,
+    /// FPS without DLSS, with it, and with Frame Generation, as measured for this game.
+    pub dlss: crate::dlss::DlssStatus,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
@@ -282,7 +284,6 @@ pub struct AppsView {
     pub closed_until_game_ends: Vec<String>,
 }
 
-
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -335,7 +336,15 @@ pub enum CaptureState {
 pub struct FramesView {
     pub state: CaptureState,
     pub message: Option<String>,
+    /// Frames on the screen a second, generated ones included.
     pub avg_fps: Option<f32>,
+    /// With Frame Generation noticed: how many of them the game rendered...
+    pub rendered_fps: Option<f32>,
+    /// ...and how many were generated.
+    pub generated_fps: Option<f32>,
+    /// With Frame Generation noticed: frames sent a second that never reached the screen. Not part of `avg_fps`.
+    pub hidden_fps: Option<f32>,
+    /// Time of a rendered frame, like the lows and stutters below.
     pub frame_time_ms: Option<f32>,
     pub low1_fps: Option<f32>,
     pub low01_fps: Option<f32>,
@@ -362,6 +371,9 @@ impl FramesView {
             state,
             message,
             avg_fps: None,
+            rendered_fps: None,
+            generated_fps: None,
+            hidden_fps: None,
             frame_time_ms: None,
             low1_fps: None,
             low01_fps: None,

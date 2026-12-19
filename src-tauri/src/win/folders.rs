@@ -1,14 +1,19 @@
 //! The user's Documents and Pictures folders (wherever they've been moved, OneDrive included), where FrameCulprit
 //! saves session CSVs and share images.
 
+use std::os::windows::ffi::OsStrExt;
 use std::path::PathBuf;
 
 use windows::Win32::Foundation::{ERROR_CANCELLED, HWND};
 use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
-use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize};
+use windows::Win32::System::Com::{
+    CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize,
+};
 use windows::Win32::UI::Shell::{
-    FOLDERID_Documents, FOLDERID_Pictures, FOLDERID_Videos, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog, IShellItem,
-    KF_FLAG_DEFAULT, SHCreateItemFromParsingName, SHGetKnownFolderPath, SIGDN_FILESYSPATH,
+    FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, FOLDERID_Documents, FOLDERID_Pictures,
+    FOLDERID_Videos, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog, IShellItem,
+    KF_FLAG_DEFAULT, SHCreateItemFromParsingName, SHFILEOPSTRUCTW, SHFileOperationW, SHGetKnownFolderPath,
+    SIGDN_FILESYSPATH,
 };
 use windows::core::GUID;
 use windows::core::HSTRING;
@@ -85,7 +90,11 @@ pub fn pick(owner: Option<isize>, title: &str, start: Option<&std::path::Path>) 
     }
 }
 
-unsafe fn pick_inner(owner: Option<isize>, title: &str, start: Option<&std::path::Path>) -> windows::core::Result<PathBuf> {
+unsafe fn pick_inner(
+    owner: Option<isize>,
+    title: &str,
+    start: Option<&std::path::Path>,
+) -> windows::core::Result<PathBuf> {
     unsafe {
         let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
         // Folders only, and only real ones: a library or "This PC" has no path to save into.
@@ -103,6 +112,25 @@ unsafe fn pick_inner(owner: Option<isize>, title: &str, start: Option<&std::path
         CoTaskMemFree(Some(name.0 as *const _));
         path.map_err(|_| windows::core::Error::from(windows::Win32::Foundation::E_FAIL))
     }
+}
+
+/// Moves a file to the Recycle Bin, so a deletion can be undone there. No Windows dialog of its own: the window
+/// asked first.
+pub fn recycle(path: &std::path::Path) -> Result<(), String> {
+    // A list of paths, each ending in a null, with one more null after the last.
+    let mut from: Vec<u16> = path.as_os_str().encode_wide().collect();
+    from.extend([0, 0]);
+    let mut op = SHFILEOPSTRUCTW {
+        wFunc: FO_DELETE,
+        pFrom: windows::core::PCWSTR(from.as_ptr()),
+        fFlags: (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT).0 as u16,
+        ..Default::default()
+    };
+    let code = unsafe { SHFileOperationW(&mut op) };
+    if code != 0 || op.fAnyOperationsAborted.as_bool() {
+        return Err(format!("Windows couldn't move it to the Recycle Bin (error {code:#x}). Is it open in a player?"));
+    }
+    Ok(())
 }
 
 /// Opens Explorer with the file selected.

@@ -64,7 +64,11 @@ impl AppControl {
                     return outcome(key, key, Err(no_force("It's no longer running.")));
                 };
                 if row.action == AppAction::Protected {
-                    return outcome(key, &row.name, Err(no_force("It's on the protected list, so FrameCulprit won't close it.")));
+                    return outcome(
+                        key,
+                        &row.name,
+                        Err(no_force("It's on the protected list, so FrameCulprit won't close it.")),
+                    );
                 }
                 if mode == CloseMode::UntilGameEnds && row.action != AppAction::CloseUntilGameEnds {
                     return outcome(key, &row.name, Err(no_force("Only sync apps can be closed until the game ends.")));
@@ -124,7 +128,11 @@ impl AppControl {
         let key = name.to_ascii_lowercase();
         let relaunch = until_end.then(|| relaunch_info(name, targets)).flatten();
         if until_end && relaunch.is_none() {
-            return outcome(&key, name, Err(no_force("FrameCulprit couldn't find how to reopen it, so it left it running.")));
+            return outcome(
+                &key,
+                name,
+                Err(no_force("FrameCulprit couldn't find how to reopen it, so it left it running.")),
+            );
         }
         let result = close::graceful(targets);
         if let (Ok(()), Some(r)) = (&result, relaunch) {
@@ -134,10 +142,10 @@ impl AppControl {
     }
 
     fn add_pending(&self, r: Relaunch) {
-        if let Ok(mut p) = self.pending.lock() {
-            if !p.iter().any(|x| x.path.eq_ignore_ascii_case(&r.path)) {
-                p.push(r);
-            }
+        if let Ok(mut p) = self.pending.lock()
+            && !p.iter().any(|x| x.path.eq_ignore_ascii_case(&r.path))
+        {
+            p.push(r);
         }
         self.save();
     }
@@ -189,7 +197,8 @@ mod tests {
 
         let ctl = AppControl::new(Some(store.clone()));
         let ps = format!(r"{}\System32\WindowsPowerShell\v1.0\powershell.exe", std::env::var("WINDIR").unwrap());
-        let args = format!("-NoProfile -WindowStyle Hidden -Command \"Set-Content -Path '{}' -Value ok\"", marker.display());
+        let args =
+            format!("-NoProfile -WindowStyle Hidden -Command \"Set-Content -Path '{}' -Value ok\"", marker.display());
         ctl.add_pending(Relaunch { name: "Test Sync".into(), path: ps, args });
         assert!(store.exists());
 

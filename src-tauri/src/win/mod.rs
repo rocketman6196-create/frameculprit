@@ -3,12 +3,12 @@
 
 pub mod adapters;
 pub mod autostart;
-pub mod elevation;
-pub mod etw;
-pub mod firmware;
 pub mod close;
 pub mod devices;
 pub mod display;
+pub mod elevation;
+pub mod etw;
+pub mod firmware;
 pub mod folders;
 pub mod foreground;
 pub mod gamefile;
@@ -21,16 +21,16 @@ pub mod job;
 pub mod memory;
 pub mod netetw;
 pub mod netio;
-pub mod nvdrs;
 pub mod ntquery;
+pub mod nvdrs;
 pub mod pdh;
+pub mod perf_log_users;
 pub mod power;
 pub mod priority;
-pub mod perf_log_users;
 pub mod procinfo;
 pub mod qpc;
-pub mod session_end;
 pub mod registry;
+pub mod session_end;
 pub mod shell_launch;
 pub mod storage;
 

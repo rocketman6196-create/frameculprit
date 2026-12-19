@@ -56,14 +56,15 @@ export function defaultSetting(fan: FanView): FanSetting {
 
 /** Linear between points, flat beyond the ends (as the backend computes it). */
 export function curvePct(points: CurvePoint[], tempC: number): number {
-  if (points.length === 0) return 100;
-  if (tempC <= points[0].tempC) return points[0].pct;
+  const first = points[0];
   const last = points[points.length - 1];
+  if (!first || !last) return 100;
+  if (tempC <= first.tempC) return first.pct;
   if (tempC >= last.tempC) return last.pct;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1];
     const b = points[i];
-    if (tempC <= b.tempC) {
+    if (a && b && tempC <= b.tempC) {
       const span = b.tempC - a.tempC;
       return a.pct + (span > 0 ? (tempC - a.tempC) / span : 1) * (b.pct - a.pct);
     }
@@ -76,10 +77,12 @@ export function curvePct(points: CurvePoint[], tempC: number): number {
  * than the point before or faster than the one after.
  */
 export function movePoint(points: CurvePoint[], i: number, tempC: number, pct: number): CurvePoint[] {
-  const lo = i > 0 ? points[i - 1].tempC + 1 : AXIS_C[0];
-  const hi = i < points.length - 1 ? points[i + 1].tempC - 1 : AXIS_C[1];
-  const minPct = i > 0 ? points[i - 1].pct : 0;
-  const maxPct = i < points.length - 1 ? points[i + 1].pct : 100;
+  const before = points[i - 1];
+  const after = points[i + 1];
+  const lo = before ? before.tempC + 1 : AXIS_C[0];
+  const hi = after ? after.tempC - 1 : AXIS_C[1];
+  const minPct = before ? before.pct : 0;
+  const maxPct = after ? after.pct : 100;
   const next = points.slice();
   next[i] = {
     tempC: Math.round(clamp(tempC, lo, hi)),

@@ -175,8 +175,16 @@ impl GpuTune {
             .filter(|w| *w != caps.power_default_w);
         let (core_offset_mhz, mem_offset_mhz) = if caps.offsets {
             (
-                within(self.core_offset_mhz, caps.core_min_mhz.max(CORE_OFFSET_RANGE.0), caps.core_max_mhz.min(CORE_OFFSET_RANGE.1)),
-                within(self.mem_offset_mhz, caps.mem_min_mhz.max(MEM_OFFSET_RANGE.0), caps.mem_max_mhz.min(MEM_OFFSET_RANGE.1)),
+                within(
+                    self.core_offset_mhz,
+                    caps.core_min_mhz.max(CORE_OFFSET_RANGE.0),
+                    caps.core_max_mhz.min(CORE_OFFSET_RANGE.1),
+                ),
+                within(
+                    self.mem_offset_mhz,
+                    caps.mem_min_mhz.max(MEM_OFFSET_RANGE.0),
+                    caps.mem_max_mhz.min(MEM_OFFSET_RANGE.1),
+                ),
             )
         } else {
             (0, 0)
@@ -251,7 +259,12 @@ impl TuningSettings {
             .filter(|s| !s.name.is_empty() && seen.insert(s.name.to_lowercase()))
             .map(|mut s| {
                 let mut ids = std::collections::HashSet::new();
-                s.fans = s.fans.into_iter().map(FanSetting::sanitized).filter(|f| !f.fan_id.is_empty() && ids.insert(f.fan_id.clone())).collect();
+                s.fans = s
+                    .fans
+                    .into_iter()
+                    .map(FanSetting::sanitized)
+                    .filter(|f| !f.fan_id.is_empty() && ids.insert(f.fan_id.clone()))
+                    .collect();
                 s
             })
             .collect();
@@ -678,7 +691,11 @@ mod tests {
         assert_eq!(s.fan_sets.len(), 1, "duplicate and empty names dropped");
         assert_eq!(s.fan_set, "Quiet");
         let f = &s.fan_sets[0].fans[0];
-        assert_eq!(f.points, vec![CurvePoint { temp_c: 30, pct: 60 }, CurvePoint { temp_c: 70, pct: 60 }], "sorted, deduplicated, never slower when hotter");
+        assert_eq!(
+            f.points,
+            vec![CurvePoint { temp_c: 30, pct: 60 }, CurvePoint { temp_c: 70, pct: 60 }],
+            "sorted, deduplicated, never slower when hotter"
+        );
         assert_eq!(f.min_pct, 100);
         let s = TuningSettings { fan_sets: vec![], ..Default::default() }.sanitized();
         assert_eq!((s.fan_sets[0].name.as_str(), s.fan_set.as_str()), (DEFAULT_SET, DEFAULT_SET));
@@ -699,13 +716,24 @@ mod tests {
         };
         let t = GpuTune { power_limit_w: Some(90), core_offset_mhz: 900, mem_offset_mhz: 9000 }.clamped(&caps);
         assert_eq!(t, GpuTune { power_limit_w: Some(100), core_offset_mhz: 300, mem_offset_mhz: 2000 });
-        assert!(GpuTune { power_limit_w: Some(170), ..Default::default() }.clamped(&caps).is_stock(), "the default limit is stock");
+        assert!(
+            GpuTune { power_limit_w: Some(170), ..Default::default() }.clamped(&caps).is_stock(),
+            "the default limit is stock"
+        );
         let no_offsets = GpuCaps { offsets: false, ..caps };
         assert_eq!(GpuTune { core_offset_mhz: 50, ..Default::default() }.clamped(&no_offsets).core_offset_mhz, 0);
         assert_eq!(t.describe(), "+300 MHz core, +2000 MHz memory, 100 W power limit");
         // Ranges that make no sense leave that value at stock. `clamp` panics on them, and a panic ends the app.
         let wanted = GpuTune { power_limit_w: Some(150), core_offset_mhz: 100, mem_offset_mhz: 100 };
-        let upside_down = GpuCaps { power_min_w: 170, power_max_w: 100, core_min_mhz: 400, core_max_mhz: -600, mem_min_mhz: 3000, mem_max_mhz: 2500, ..caps };
+        let upside_down = GpuCaps {
+            power_min_w: 170,
+            power_max_w: 100,
+            core_min_mhz: 400,
+            core_max_mhz: -600,
+            mem_min_mhz: 3000,
+            mem_max_mhz: 2500,
+            ..caps
+        };
         assert!(wanted.clamped(&upside_down).is_stock());
         let unread = GpuCaps { power_min_w: 0, power_max_w: 0, ..caps };
         assert_eq!(wanted.clamped(&unread), GpuTune { power_limit_w: None, core_offset_mhz: 100, mem_offset_mhz: 100 });

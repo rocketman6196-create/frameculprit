@@ -31,10 +31,7 @@ impl ActivitySampler {
     pub fn start() -> Self {
         let shared: Arc<(Mutex<Inner>, Condvar)> = Arc::default();
         let s = shared.clone();
-        thread::Builder::new()
-            .name("activity-sampler".into())
-            .spawn(move || run(s))
-            .expect("spawn activity sampler");
+        thread::Builder::new().name("activity-sampler".into()).spawn(move || run(s)).expect("spawn activity sampler");
         Self { shared }
     }
 
@@ -62,6 +59,72 @@ impl ActivitySampler {
             inner.stopped = true;
         }
         cvar.notify_all();
+    }
+}
+
+fn run(shared: Arc<(Mutex<Inner>, Condvar)>) {
+    let own_pid = std::process::id();
+    let mut nt = NtQuery::new();
+    let mut disk: Option<DiskCounter> = None;
+    let period = Duration::from_millis(SAMPLE_MS);
+
+    loop {
+        // Sleep until there's a game.
+        let game_pid = {
+            let (lock, cvar) = &*shared;
+            let Ok(guard) = lock.lock() else { return };
+            let Ok(inner) = cvar.wait_while(guard, |i| i.game.is_none() && !i.stopped) else { return };
+            if inner.stopped {
+                return;
+            }
+            inner.game.as_ref().map(|g| g.0)
+        };
+
+        // PDH handles stay on this thread; open the disk counter the first time it's needed.
+        if disk.is_none() {
+            disk = DiskCounter::open();
+        }
+        let mut tracker = ActivityTracker::default();
+        let mut prev_cores = None;
+        let mut next = Instant::now();
+
+        loop {
+            let current =
+                shared.0.lock().ok().and_then(|i| if i.stopped { None } else { i.game.as_ref().map(|g| g.0) });
+            if current != game_pid {
+                break;
+            }
+
+            let processes = nt.processes().unwrap_or_default();
+            let cores = nt.processor_times().unwrap_or_default();
+            let total_cpu_pct = prev_cores.as_deref().and_then(|p| cpu::load(p, &cores)).map(|l| l.total_pct);
+            prev_cores = Some(cores);
+            let own: HashSet<u32> = footprint::descendants(own_pid, &processes).iter().map(|p| p.pid).collect();
+
+            let input = ActivityInput {
+                t_ms: qpc::now_ms(),
+                processes: &processes,
+                total_cpu_pct,
+                game_pid,
+                own: &own,
+                disk_bytes_per_sec: disk.as_ref().and_then(DiskCounter::bytes_per_sec),
+                net_bytes_total: netio::total_bytes(),
+            };
+            if let Some(tick) = tracker.tick(&input)
+                && let Ok(mut inner) = shared.0.lock()
+            {
+                inner.log.push(tick);
+            }
+
+            next += period;
+            let now = Instant::now();
+            if next > now {
+                thread::sleep(next - now);
+            } else {
+                // Fell behind (the PC was suspended or very busy); don't try to catch up.
+                next = now;
+            }
+        }
     }
 }
 
@@ -101,70 +164,5 @@ mod tests {
         let Resolution::Cause(c) = cause else { panic!("no cause: {cause:?}") };
         // Usually the game's own burst; a real background burst on a busy machine (a compiler, say) may outscore it.
         assert_ne!(c.kind, CauseKind::Unknown, "a 4-core burst must not go unnoticed");
-    }
-}
-
-fn run(shared: Arc<(Mutex<Inner>, Condvar)>) {
-    let own_pid = std::process::id();
-    let mut nt = NtQuery::new();
-    let mut disk: Option<DiskCounter> = None;
-    let period = Duration::from_millis(SAMPLE_MS);
-
-    loop {
-        // Sleep until there's a game.
-        let game_pid = {
-            let (lock, cvar) = &*shared;
-            let Ok(guard) = lock.lock() else { return };
-            let Ok(inner) = cvar.wait_while(guard, |i| i.game.is_none() && !i.stopped) else { return };
-            if inner.stopped {
-                return;
-            }
-            inner.game.as_ref().map(|g| g.0)
-        };
-
-        // PDH handles stay on this thread; open the disk counter the first time it's needed.
-        if disk.is_none() {
-            disk = DiskCounter::open();
-        }
-        let mut tracker = ActivityTracker::default();
-        let mut prev_cores = None;
-        let mut next = Instant::now();
-
-        loop {
-            let current = shared.0.lock().ok().and_then(|i| if i.stopped { None } else { i.game.as_ref().map(|g| g.0) });
-            if current != game_pid {
-                break;
-            }
-
-            let processes = nt.processes().unwrap_or_default();
-            let cores = nt.processor_times().unwrap_or_default();
-            let total_cpu_pct = prev_cores.as_deref().and_then(|p| cpu::load(p, &cores)).map(|l| l.total_pct);
-            prev_cores = Some(cores);
-            let own: HashSet<u32> = footprint::descendants(own_pid, &processes).iter().map(|p| p.pid).collect();
-
-            let input = ActivityInput {
-                t_ms: qpc::now_ms(),
-                processes: &processes,
-                total_cpu_pct,
-                game_pid,
-                own: &own,
-                disk_bytes_per_sec: disk.as_ref().and_then(DiskCounter::bytes_per_sec),
-                net_bytes_total: netio::total_bytes(),
-            };
-            if let Some(tick) = tracker.tick(&input) {
-                if let Ok(mut inner) = shared.0.lock() {
-                    inner.log.push(tick);
-                }
-            }
-
-            next += period;
-            let now = Instant::now();
-            if next > now {
-                thread::sleep(next - now);
-            } else {
-                // Fell behind (the PC was suspended or very busy); don't try to catch up.
-                next = now;
-            }
-        }
     }
 }

@@ -51,10 +51,10 @@ describe("settings tips", () => {
   it("uses hand-written tips for known games", () => {
     const t = tipsFor("VALORANT-Win64-Shipping.exe", "cpuBound", 225)!;
     expect(t.generic).toBe(false);
-    expect(t.tips[0].setting).toBe("Multithreaded Rendering");
+    expect(t.tips[0]!.setting).toBe("Multithreaded Rendering");
     expect(t.tips.at(-1)!.change).toBe("On, Max FPS Always 225");
     expect(tipsFor("cs2.exe", "cpuBound", 270)!.tips.at(-1)!.change).toBe("fps_max 270");
-    expect(tipsFor("r5apex_dx12.exe", "vramFull", null)!.tips[0].setting).toBe("Texture Streaming Budget");
+    expect(tipsFor("r5apex_dx12.exe", "vramFull", null)!.tips[0]!.setting).toBe("Texture Streaming Budget");
   });
 
   it("falls back to generic advice", () => {

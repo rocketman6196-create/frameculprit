@@ -40,7 +40,10 @@ pub fn foreground() -> Option<ForegroundWindow> {
 
 /// Borderless windows often overhang their monitor by a few pixels, so "covers" means contains.
 fn covers(window: &RECT, monitor: &RECT) -> bool {
-    window.left <= monitor.left && window.top <= monitor.top && window.right >= monitor.right && window.bottom >= monitor.bottom
+    window.left <= monitor.left
+        && window.top <= monitor.top
+        && window.right >= monitor.right
+        && window.bottom >= monitor.bottom
 }
 
 #[cfg(test)]

@@ -256,12 +256,7 @@ pub fn protection(key: &str, user_list: &[String], game_running: bool, launcher_
     if !user_list.iter().any(|n| n.eq_ignore_ascii_case(key)) {
         return None;
     }
-    Some(
-        DEFAULT_PROTECTED
-            .iter()
-            .find(|(n, _)| n.eq_ignore_ascii_case(key))
-            .map_or(Protection::Listed, |(_, p)| *p),
-    )
+    Some(DEFAULT_PROTECTED.iter().find(|(n, _)| n.eq_ignore_ascii_case(key)).map_or(Protection::Listed, |(_, p)| *p))
 }
 
 /// What the app tracker reads each second.
@@ -313,7 +308,9 @@ impl AppTracker {
                 Some(prev) if capacity > 0.0 => ((p.cpu_time - prev).max(0) as f64 / capacity * 100.0) as f32,
                 _ => 0.0,
             };
-            let g = groups.entry(p.name.to_ascii_lowercase()).or_insert_with(|| Group { exe: p.name.clone(), ..Group::default() });
+            let g = groups
+                .entry(p.name.to_ascii_lowercase())
+                .or_insert_with(|| Group { exe: p.name.clone(), ..Group::default() });
             g.cpu += cpu;
             if let Some(gpu) = input.gpu_by_pid {
                 *g.gpu.get_or_insert(0.0) += gpu.get(&p.pid).copied().unwrap_or(0.0);
@@ -349,7 +346,8 @@ impl AppTracker {
                     None if game_running && is_sync_client(&key) => AppAction::CloseUntilGameEnds,
                     None => AppAction::Close,
                 };
-                let bulk_safe = action != AppAction::Protected && impact >= Impact::Medium && !is_in(UNSAVED_WORK, &key);
+                let bulk_safe =
+                    action != AppAction::Protected && impact >= Impact::Medium && !is_in(UNSAVED_WORK, &key);
                 let row = AppRow {
                     name: display_name_from_exe(&g.exe),
                     exe: g.exe,
@@ -459,7 +457,13 @@ mod tests {
         }
 
         /// Advances every process by `cpu_ms` of CPU time per name over one second on 16 threads.
-        fn second(&mut self, t: &mut AppTracker, cpu_ms: &[(&str, i64)], game: Option<u32>, verdict: Option<VerdictKind>) -> AppsView {
+        fn second(
+            &mut self,
+            t: &mut AppTracker,
+            cpu_ms: &[(&str, i64)],
+            game: Option<u32>,
+            verdict: Option<VerdictKind>,
+        ) -> AppsView {
             for (name, ms) in cpu_ms {
                 for proc in self.ps.iter_mut().filter(|p| p.name == *name) {
                     proc.cpu_time += ms * 10_000;

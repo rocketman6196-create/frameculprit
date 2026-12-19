@@ -4,23 +4,27 @@
 
 use windows::Win32::Media::MediaFoundation::{
     IMFSinkWriter, IMFSourceReader, MF_MT_MAJOR_TYPE, MF_SOURCE_READER_ALL_STREAMS, MF_SOURCE_READER_ANY_STREAM,
-    MF_SOURCE_READER_FIRST_AUDIO_STREAM, MF_SOURCE_READER_FIRST_VIDEO_STREAM, MF_SOURCE_READERF_ENDOFSTREAM, MF_VERSION,
-    MFCreateSinkWriterFromURL, MFCreateSourceReaderFromURL, MFMediaType_Video, MFSTARTUP_FULL, MFStartup,
+    MF_SOURCE_READER_FIRST_AUDIO_STREAM, MF_SOURCE_READER_FIRST_VIDEO_STREAM, MF_SOURCE_READERF_ENDOFSTREAM,
+    MF_VERSION, MFCreateSinkWriterFromURL, MFCreateSourceReaderFromURL, MFMediaType_Video, MFSTARTUP_FULL, MFStartup,
 };
 use windows::core::HSTRING;
 
 /// 100-ns units.
 type Ticks = i64;
 
+/// Media Foundation is started once and left running: the files being recorded use the same platform, and shutting
+/// it down after a save would stall them.
+pub fn start_media_foundation() -> Result<(), String> {
+    static STARTED: std::sync::OnceLock<Result<(), String>> = std::sync::OnceLock::new();
+    STARTED.get_or_init(|| unsafe { MFStartup(MF_VERSION, MFSTARTUP_FULL) }.map_err(|e| e.to_string())).clone()
+}
+
 /// Writes `parts` (oldest first) into `out` as one file. All parts must come from encoders with the same settings.
 pub fn join(parts: &[String], out: &str) -> Result<(), String> {
     if parts.is_empty() {
         return Err("Nothing has been recorded yet.".into());
     }
-    // Media Foundation is started once and left running: the encoders (Windows' MediaTranscoder) use the same
-    // platform, and shutting it down after a save stalled the segment being recorded.
-    static STARTED: std::sync::OnceLock<Result<(), String>> = std::sync::OnceLock::new();
-    STARTED.get_or_init(|| unsafe { MFStartup(MF_VERSION, MFSTARTUP_FULL) }.map_err(|e| e.to_string())).clone()?;
+    start_media_foundation()?;
     unsafe { join_inner(parts, out).map_err(|e| format!("Couldn't write the clip ({e}).")) }
 }
 
@@ -85,7 +89,10 @@ unsafe fn join_inner(parts: &[String], out: &str) -> windows::core::Result<()> {
                     ended += 1;
                 }
                 let Some(sample) = sample else { continue };
-                let is_video = reader.GetCurrentMediaType(stream).and_then(|t| t.GetGUID(&MF_MT_MAJOR_TYPE)).is_ok_and(|g| g == MFMediaType_Video);
+                let is_video = reader
+                    .GetCurrentMediaType(stream)
+                    .and_then(|t| t.GetGUID(&MF_MT_MAJOR_TYPE))
+                    .is_ok_and(|g| g == MFMediaType_Video);
                 let Some(index) = (if is_video { video_out } else { audio_out }) else { continue };
                 let duration = sample.GetSampleDuration().unwrap_or(0);
                 sample.SetSampleTime(ts + offset)?;

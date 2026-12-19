@@ -3,7 +3,27 @@ import type { CaptureState } from "./CaptureState";
 import type { CauseCount } from "./CauseCount";
 import type { PresentMode } from "./PresentMode";
 
-export type FramesView = { state: CaptureState, message: string | null, avgFps: number | null, frameTimeMs: number | null, low1Fps: number | null, low01Fps: number | null, 
+export type FramesView = { state: CaptureState, message: string | null, 
+/**
+ * Frames on the screen a second, generated ones included.
+ */
+avgFps: number | null, 
+/**
+ * With Frame Generation noticed: how many of them the game rendered...
+ */
+renderedFps: number | null, 
+/**
+ * ...and how many were generated.
+ */
+generatedFps: number | null, 
+/**
+ * With Frame Generation noticed: frames sent a second that never reached the screen. Not part of `avg_fps`.
+ */
+hiddenFps: number | null, 
+/**
+ * Time of a rendered frame, like the lows and stutters below.
+ */
+frameTimeMs: number | null, low1Fps: number | null, low01Fps: number | null, 
 /**
  * The 0.1% low is far enough below the average that the hitches are noticeable.
  */

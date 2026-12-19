@@ -16,10 +16,10 @@ daily check for a new version on GitHub (Settings → About; can be turned off).
 FrameCulprit is free and open source under the [MIT licence](LICENSE). To build it yourself, see
 [Build and run](#build-and-run) and [Tests](#tests).
 
-> Status: **16 phases built**, version 1.2.1. Live CPU, GPU and RAM cards, game detection, live FPS with 1% / 0.1% lows, the
+> Status: **16 phases built**, version 1.3.0. Live CPU, GPU and RAM cards, game detection, live FPS with 1% / 0.1% lows, the
 > 60-second frame-time graph, the bottleneck check, stutter causes, the background apps table, the network panel,
 > the in-game overlay, per-game profiles, session reports, a per-user installer, "Start with Windows" and the PC
-> check, plus auto-update, log and crash files, Settings → About, CI with signed releases, the website, A/B compare of sessions, alerts, the driver FPS cap, an Xbox Game Bar widget, and recording at a frame rate you choose, with instant replay. See [docs/DECISIONS.md](docs/DECISIONS.md).
+> check, plus auto-update, log and crash files, Settings → About, CI, releases with signed updates (the installer itself isn't code-signed yet), the website, A/B compare of sessions, alerts, the driver FPS cap, an Xbox Game Bar widget, and recording at a frame rate you choose, with instant replay. See [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Install
 
@@ -151,6 +151,20 @@ network 4 times a second. Each stutter is compared with the half-second either s
 before: a background app waking up, a CPU spike, a disk or network burst, or the game's own CPU jumping (labelled
 *possible* shader compile). The biggest burst wins; if nothing stands out the stutter is labelled unknown.
 
+## DLSS and Frame Generation
+
+**Rendered and generated frames.** With Frame Generation on (DLSS, FSR or XeSS), the Frames card shows what is on
+screen and how it's made up: "54 FPS on screen", "22 rendered + 32 generated". Lows, frame time, stutters, the
+graph and the bottleneck check go by the rendered frames. FrameCulprit tells them apart by their timing: a generated
+frame that follows a rendered one within 1.5 ms. Generated frames spaced as evenly as rendered ones can't be told
+apart from outside the game, and then there is one number. Frames that never reach the screen aren't counted.
+
+**DLSS comparison**, on the Live page: three rows, *Without DLSS*, *With DLSS* and *DLSS + Frame Generation*. While DLSS
+is on, nothing can tell what the FPS would be without it, so each is measured on its own. Set the mode in the game,
+press **Measure**, go back to the game within 5 seconds and play for 30. Use the same spot each time. Results are kept
+per game. FrameCulprit doesn't change the game's settings and can't see which mode is set, but it warns when it sees
+generated frames in the first two rows, or none in the third.
+
 ## Background apps
 
 In Pro mode, a table lists the other apps running (all of an app's processes together) with their CPU, GPU and
@@ -193,7 +207,7 @@ window can be drawn on top, and the Frames card says so.
 
 - **Layouts** (Settings → In-game overlay): Standard (FPS, 1% / 0.1% lows, a 10-second frame-time sparkline,
   CPU °, GPU °, RAM %, ping), Esports minimal (FPS, 1% low, ping), Streamer (big numbers on a solid panel) and
-  Benchmark nerd (adds frame time, loads, jitter and stutters).
+  Everything (adds frame time, loads, jitter and stutters).
 - **Corner**: any of the four.
 - **Hotkey** (Alt+F by default, rebindable): switches between the overlay and the full panel. It uses Windows'
   `RegisterHotKey`, not a keyboard hook, so FrameCulprit never sees other keystrokes. While FrameCulprit runs, the
@@ -318,11 +332,15 @@ Settings → **Recording**:
   unless turned off. The microphone isn't recorded.
 - Files go to `Videos\FrameCulprit` (or a folder you choose), named `<game> <time> replay.mp4` / `recording.mp4`.
   Recording refuses to start with less than 2 GB free.
+- **History → Recordings** lists them, newest first, with their length and size: **Play** opens one in your own
+  video player, **Show in folder** selects it in Explorer, and **Delete** moves it to the Recycle Bin. Only files
+  with FrameCulprit's own names are listed or touched, so a folder shared with other videos is safe.
 
 How it works: Windows Graphics Capture delivers the game window's frames (the OS capture API OBS also uses; no
-injection, and only the game's window, so FrameCulprit's overlay and other apps are never in a clip). A pacer keeps
-the frames the chosen rate needs and drops the rest; they go to the graphics card's encoder through Windows'
-MediaTranscoder (via the MIT `windows-capture` crate); system sound comes from WASAPI loopback. Replay writes
+injection, and only the game's window, so FrameCulprit's overlay and other apps are never in a clip). Windows only
+lends each picture, so it's copied on the graphics card at once, into the slot of an even timeline it was shown
+closest to; a slot with no new picture repeats the last. The card's H.264 encoder writes them through Media
+Foundation. System sound comes from WASAPI loopback and is placed by its own timestamps. Replay writes
 4-second segment files to `%LOCALAPPDATA%\com.hitchwise.app\replay` and keeps just enough of them; saving closes the
 current segment and joins the newest ones with Media Foundation without re-encoding (about 3 seconds). Capture only
 runs while a game is detected and replay or a recording is on. Changing the frame rate restarts capture (a
@@ -330,8 +348,10 @@ recording in progress keeps its rate until it ends).
 
 Measured on a Core i5-14400 with an RTX 3060, recording a test window. With the screen at 60 Hz, asking for 30, 50
 and 60 FPS gave files of 30.0, 50.0 and 60.0 FPS, and asking for 144 gave a 144 FPS file with 60 new frames a
-second. With the screen at 100 Hz, asking for 100 gave a 100.0 FPS file with 100 new frames a second. Rates above
-100 haven't been measured: this screen doesn't go higher.
+second. Ten minutes at 60 FPS with instant replay on as well: 59.9 different pictures a second, none lost, sound
+within 20 ms of the picture, about 1% of the CPU. Rates above 100 haven't been measured: this screen doesn't go
+higher. `scripts/check-recording.ps1` counts the different pictures in a recording, and
+`cargo run --example test-window` (in `src-tauri`) draws a numbered moving picture to record.
 
 Limits: a minimised game produces no frames; games in true exclusive fullscreen may record black (use borderless).
 
@@ -451,11 +471,16 @@ cd src-tauri; cargo test --workspace
 # .NET sidecar: sensor mapping, memory inventory, tuning commands
 dotnet test sensors
 
-# Frontend: formatting, graph and verdict helpers, settings tips, background app copy, PC check grouping, fan curves
+# Frontend: formatting, graph and verdict helpers, settings tips, background app copy, PC check grouping, fan curves,
+# and component tests (jsdom) for the Tuning page's apply/keep/revert flow and the game profile's driver cap
 pnpm test
 
-# Regenerate TypeScript types from the Rust model (src/bindings/)
+# Regenerate TypeScript types from the Rust model (src/bindings/); CI fails if the committed ones are out of date
 pnpm bindings
+
+# Lint and formatting, as CI checks them (rustfmt and clippy need `rustup component add rustfmt clippy`)
+pnpm lint
+cd src-tauri; cargo fmt --all --check; cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 ### Bottleneck fixtures
@@ -495,7 +520,7 @@ src-tauri/
   src/win/                Read-only Windows APIs (NtQuerySystemInformation, PDH, registry, elevation)
   crates/core/            Pure logic and the snapshot model, unit-tested
 sensors/                  .NET 10 sensor sidecar (LibreHardwareMonitor) and tests
-scripts/                  build-sidecars.ps1, measure-footprint.ps1, collect-licenses.ps1
+scripts/                  build-sidecars.ps1, measure-footprint.ps1, check-recording.ps1, collect-licenses.ps1
 licenses/                 Standard licence texts and upstream notices used by collect-licenses.ps1
 src-tauri/windows/        NSIS installer hooks
 website/                  Static website, published to Cloudflare Pages (see website/README.md)

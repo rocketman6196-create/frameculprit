@@ -1,9 +1,10 @@
 /* ---------- Card ---------- */
 
 .card {
-  background: var(--surface);
+  background: var(--surface-grad);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--edge-hi), var(--shadow-card);
   padding: var(--pad-card);
   display: flex;
   flex-direction: column;
@@ -17,7 +18,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
-  min-height: 24px;
+  min-height: var(--space-6);
 }
 
 .card-head .sub {
@@ -68,6 +69,15 @@
   font-size: var(--text-md);
   color: var(--muted);
   min-height: 18px;
+}
+
+/* Rendered and generated frames, when Frame Generation is on. */
+.note.split {
+  color: var(--text-2);
+}
+
+.note.split .mono {
+  color: var(--text);
 }
 
 /* ---------- Placeholder text inside a card ---------- */

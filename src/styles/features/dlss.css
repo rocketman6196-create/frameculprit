@@ -1,0 +1,50 @@
+/* ---------- DLSS comparison ---------- */
+
+.dlss-how {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.dlss-how.c-warn {
+  color: var(--warn);
+}
+
+.dlss-table td,
+.dlss-table th {
+  padding-right: var(--space-4);
+}
+
+.dlss-table td {
+  vertical-align: middle;
+}
+
+.dlss-table td small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.dlss-table td small.c-warn {
+  color: var(--warn);
+}
+
+.dlss-table td.mono {
+  font-size: var(--text-lg);
+}
+
+/* Wide enough for the countdown, so the columns don't shift when a measurement starts. */
+.dlss-table .dlss-action {
+  width: 236px;
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dlss-action span {
+  margin-right: var(--space-3);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}

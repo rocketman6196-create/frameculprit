@@ -27,14 +27,14 @@ describe("addToast", () => {
     let list = addToast([], t(1, "Settings were repaired", true, "warn"));
     for (let i = 2; i <= MAX_TOASTS + 3; i++) list = addToast(list, t(i, `m${i}`));
     expect(list).toHaveLength(MAX_TOASTS);
-    expect(list[0].text).toBe("Settings were repaired");
-    expect(list[list.length - 1].text).toBe(`m${MAX_TOASTS + 3}`);
+    expect(list[0]!.text).toBe("Settings were repaired");
+    expect(list[list.length - 1]!.text).toBe(`m${MAX_TOASTS + 3}`);
   });
 
   it("still shows the newest when everything showing is sticky", () => {
     let list: Toast[] = [];
     for (let i = 1; i <= MAX_TOASTS + 1; i++) list = addToast(list, t(i, `s${i}`, true, "warn"));
     expect(list).toHaveLength(MAX_TOASTS);
-    expect(list[list.length - 1].text).toBe(`s${MAX_TOASTS + 1}`);
+    expect(list[list.length - 1]!.text).toBe(`s${MAX_TOASTS + 1}`);
   });
 });

@@ -44,10 +44,13 @@ fn load_from(path: &Path) -> Loaded {
     let json = match std::fs::read_to_string(path) {
         Ok(json) => json,
         // No file yet: the first run.
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Loaded { settings: Settings::default(), problem: None },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Loaded { settings: Settings::default(), problem: None };
+        }
         Err(e) => {
             log::warn!("settings: {} couldn't be read ({e}); using defaults", path.display());
-            let problem = format!("The settings file couldn't be opened ({e}), so every setting is at its default for now.");
+            let problem =
+                format!("The settings file couldn't be opened ({e}), so every setting is at its default for now.");
             return Loaded { settings: Settings::default(), problem: Some(problem) };
         }
     };
@@ -56,8 +59,15 @@ fn load_from(path: &Path) -> Loaded {
     if problem.is_some() {
         let backup = path.with_file_name(BACKUP);
         match std::fs::write(&backup, &json) {
-            Ok(()) => log::warn!("settings: not everything could be read (lost: {:?}); the original is in {}", loaded.dropped, backup.display()),
-            Err(e) => log::warn!("settings: not everything could be read (lost: {:?}) and no copy could be kept: {e}", loaded.dropped),
+            Ok(()) => log::warn!(
+                "settings: not everything could be read (lost: {:?}); the original is in {}",
+                loaded.dropped,
+                backup.display()
+            ),
+            Err(e) => log::warn!(
+                "settings: not everything could be read (lost: {:?}) and no copy could be kept: {e}",
+                loaded.dropped
+            ),
         }
     }
     Loaded { settings: loaded.settings, problem }

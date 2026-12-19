@@ -15,18 +15,23 @@ use frameculprit_core::drives::{self, DriveInput, VolumeInput};
 use frameculprit_core::footprint::{self, FootprintTracker, ProcessInfo};
 use frameculprit_core::games::{Foreground, GameDetector};
 use frameculprit_core::model::{AppsView, CaptureState, Footprint, GameView, NetView, Protection, Snapshot};
-use frameculprit_core::presentmon::PresentMode;
 use frameculprit_core::net::{NetInput, NetTracker};
+use frameculprit_core::presentmon::PresentMode;
 use frameculprit_core::ram;
 use frameculprit_core::snapshot::{OsGpu, OsSample, SensorFeed, SnapshotBuilder, add_os_gpus, busiest_gpu_load};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::{AppState, dashboard, overlay};
 use crate::win::{
-    adapters, elevation, foreground, gpu_engine::GpuEngines, memory, netetw::NetTrace, netio, ntquery::NtQuery,
+    adapters, elevation, foreground,
+    gpu_engine::GpuEngines,
+    memory,
+    netetw::NetTrace,
+    netio,
+    ntquery::NtQuery,
     pdh::{Pdh, PhysicalDisks},
     perf_log_users, procinfo, registry, storage,
 };
+use crate::{AppState, dashboard, overlay};
 
 pub const TELEMETRY_EVENT: &str = "telemetry";
 pub const FRAMES_EVENT: &str = "frames";
@@ -46,17 +51,16 @@ const NET_TRACE_RETRY: Duration = Duration::from_secs(60);
 
 pub fn spawn(app: AppHandle, state: Arc<AppState>) {
     let (frames_app, frames_state) = (app.clone(), state.clone());
-    thread::Builder::new()
-        .name("collector".into())
-        .spawn(move || run(app, state))
-        .expect("spawn collector");
+    thread::Builder::new().name("collector".into()).spawn(move || run(app, state)).expect("spawn collector");
     thread::Builder::new()
         .name("frames-emitter".into())
-        .spawn(move || loop {
-            if let Some(batch) = frames_state.capture.take_batch(|qpc_ms| frames_state.activity.explain(qpc_ms)) {
-                emit(&frames_app, FRAMES_EVENT, OVERLAY_FRAMES_EVENT, &batch);
+        .spawn(move || {
+            loop {
+                if let Some(batch) = frames_state.capture.take_batch(|qpc_ms| frames_state.activity.explain(qpc_ms)) {
+                    emit(&frames_app, FRAMES_EVENT, OVERLAY_FRAMES_EVENT, &batch);
+                }
+                thread::sleep(FRAMES_TICK);
             }
-            thread::sleep(FRAMES_TICK);
         })
         .expect("spawn frames emitter");
 }
@@ -167,11 +171,20 @@ fn run(app: AppHandle, state: Arc<AppState>) {
                 source: g.source,
             });
             state.capture.set_target(game.as_ref().map(|g| g.pid));
+            state.dlss.set_game(game.as_ref(), &state.capture, &state.sessions);
             state.activity.set_game(game.as_ref().map(|g| (g.pid, g.name.clone())));
             if let Some(g) = &game {
                 let gpu = latest(&state).and_then(|s| s.gpu.map(|g| g.name));
                 let env = crate::runenv::collect(g.pid, gpu.as_deref());
-                state.sessions.start(&app, g, &processes, &own, &settings.protected_apps, env, settings.log_sessions_csv);
+                state.sessions.start(
+                    &app,
+                    g,
+                    &processes,
+                    &own,
+                    &settings.protected_apps,
+                    env,
+                    settings.log_sessions_csv,
+                );
             }
         }
         let game_pid = game.as_ref().map(|g| g.pid);
@@ -211,10 +224,10 @@ fn run(app: AppHandle, state: Arc<AppState>) {
         if input.cap_fps.is_none() {
             input.cap_fps = profile.as_ref().and_then(|p| p.fps_cap).map(|c| c as f32);
         }
-        if let (Some(out), true) = (recorder.as_mut(), input.game_pid.is_some()) {
-            if serde_json::to_writer(&mut *out, &input).is_ok() {
-                let _ = out.write_all(b"\n").and_then(|_| out.flush());
-            }
+        if let (Some(out), true) = (recorder.as_mut(), input.game_pid.is_some())
+            && serde_json::to_writer(&mut *out, &input).is_ok()
+        {
+            let _ = out.write_all(b"\n").and_then(|_| out.flush());
         }
         snapshot.verdict = engine.tick(input);
 
@@ -231,7 +244,10 @@ fn run(app: AppHandle, state: Arc<AppState>) {
         name_apps(&mut apps, &mut app_names);
         apps.closed_until_game_ends = state.apps.pending_names();
         state.apps.set_latest(&apps);
-        if game.is_none() && !apps.closed_until_game_ends.is_empty() && last_reopen.is_none_or(|t| t.elapsed() > REOPEN_RETRY) {
+        if game.is_none()
+            && !apps.closed_until_game_ends.is_empty()
+            && last_reopen.is_none_or(|t| t.elapsed() > REOPEN_RETRY)
+        {
             last_reopen = Some(Instant::now());
             let s = state.clone();
             thread::spawn(move || s.apps.reopen_all());
@@ -258,16 +274,18 @@ fn run(app: AppHandle, state: Arc<AppState>) {
         net.ping = state.ping.view();
         net.per_app_message = match (&net_trace, allowed) {
             (Some(_), _) => None,
-            (None, false) => Some("Run as admin, or allow frame timing without admin, to see which apps use the network.".into()),
+            (None, false) => {
+                Some("Run as admin, or allow frame timing without admin, to see which apps use the network.".into())
+            }
             (None, true) => net_trace_error.clone(),
         };
         name_net_apps(&mut net, &app_names);
 
         // The overlay goes on the game's monitor: remember it whenever the game is in front.
-        if let (Some(w), Some(pid)) = (fg_window, game_pid) {
-            if w.pid == pid {
-                game_monitor = Some(w.monitor);
-            }
+        if let (Some(w), Some(pid)) = (fg_window, game_pid)
+            && w.pid == pid
+        {
+            game_monitor = Some(w.monitor);
         }
         if game_pid.is_none() {
             game_monitor = None;
@@ -282,7 +300,7 @@ fn run(app: AppHandle, state: Arc<AppState>) {
         snapshot.overlay = state.overlay.status(&settings.overlay.hotkey, state.hotkey.error());
         snapshot.overlay.widget_installed = state.widget.installed();
         // Drives: the list and free space change rarely; speeds every second; SSD temperatures every 2 s.
-        if ticks % 30 == 0 {
+        if ticks.is_multiple_of(30) {
             drive_list = storage::drives();
             volumes = storage::volumes();
         }
@@ -294,10 +312,10 @@ fn run(app: AppHandle, state: Arc<AppState>) {
                 }
             }
         }
-        if ticks % 2 == 0 {
+        if ticks.is_multiple_of(2) {
             for d in &drive_list {
-                let awake = d.spinning != Some(true)
-                    || drive_active.get(&d.number).is_some_and(|t| t.elapsed() < DRIVE_AWAKE);
+                let awake =
+                    d.spinning != Some(true) || drive_active.get(&d.number).is_some_and(|t| t.elapsed() < DRIVE_AWAKE);
                 if awake {
                     match storage::temperature(d.number) {
                         Some(t) => drive_temps.insert(d.number, t),
@@ -322,7 +340,12 @@ fn run(app: AppHandle, state: Arc<AppState>) {
             .collect();
         let volume_inputs: Vec<VolumeInput> = volumes
             .iter()
-            .map(|v| VolumeInput { letter: v.letter, disk: v.disk, total_bytes: v.total_bytes, free_bytes: v.free_bytes })
+            .map(|v| VolumeInput {
+                letter: v.letter,
+                disk: v.disk,
+                total_bytes: v.total_bytes,
+                free_bytes: v.free_bytes,
+            })
             .collect();
         snapshot.drives = drives::views(&drive_inputs, rates.as_ref(), &volume_inputs);
 
@@ -347,7 +370,9 @@ fn run(app: AppHandle, state: Arc<AppState>) {
             }
         }
         snapshot.tuning = state.tuning.status();
-        snapshot.clips = state.clips.status(&settings.clips, state.clip_save_hotkey.error().or(state.clip_record_hotkey.error()));
+        snapshot.dlss = state.dlss.tick(&state.capture, &state.sessions);
+        snapshot.clips =
+            state.clips.status(&settings.clips, state.clip_save_hotkey.error().or(state.clip_record_hotkey.error()));
         emit(&app, TELEMETRY_EVENT, OVERLAY_TELEMETRY_EVENT, &snapshot);
         state.widget.publish(&snapshot, settings.temp_unit);
         state.clips.update(snapshot.game.as_ref(), &settings.clips);
@@ -389,7 +414,12 @@ fn detect_game<'a>(
 
     let fg = fg_window.and_then(|w| {
         let p = by_pid.get(&w.pid)?;
-        Some(Foreground { pid: p.pid, create_time: p.create_time, exe: p.name.clone(), covers_monitor: w.covers_monitor })
+        Some(Foreground {
+            pid: p.pid,
+            create_time: p.create_time,
+            exe: p.name.clone(),
+            covers_monitor: w.covers_monitor,
+        })
     });
 
     let gpu_load = feed.sample.as_ref().and_then(busiest_gpu_load);
@@ -440,9 +470,7 @@ fn recorder() -> Option<BufWriter<File>> {
 }
 
 fn now_ms() -> f64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0.0, |d| d.as_secs_f64() * 1000.0)
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0)
 }
 
 /// Used by the `get_snapshot` command so a freshly loaded UI doesn't wait a second for data.

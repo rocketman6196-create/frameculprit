@@ -3,6 +3,7 @@ import type { Alert } from "./Alert";
 import type { AppsView } from "./AppsView";
 import type { ClipStatus } from "./ClipStatus";
 import type { CpuView } from "./CpuView";
+import type { DlssStatus } from "./DlssStatus";
 import type { DriveView } from "./DriveView";
 import type { EnvInfo } from "./EnvInfo";
 import type { Footprint } from "./Footprint";
@@ -49,4 +50,8 @@ update: UpdateStatus,
 /**
  * Alerts to flash in the overlay now, newest first.
  */
-alerts: Array<Alert>, clips: ClipStatus, tuning: TuningStatus, };
+alerts: Array<Alert>, clips: ClipStatus, tuning: TuningStatus, 
+/**
+ * FPS without DLSS, with it, and with Frame Generation, as measured for this game.
+ */
+dlss: DlssStatus, };

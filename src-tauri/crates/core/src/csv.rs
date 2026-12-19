@@ -25,6 +25,8 @@ pub struct SensorRow {
     pub ram_used_mb: Option<f32>,
     pub game_ram_mb: Option<f32>,
     pub ping_ms: Option<f32>,
+    /// Frames the game rendered a second, when Frame Generation adds others to `fps`.
+    pub rendered_fps: Option<f32>,
 }
 
 impl SensorRow {
@@ -49,13 +51,14 @@ impl SensorRow {
             ram_used_mb: Some(s.ram.used_mb),
             game_ram_mb: s.ram.game_mb,
             ping_ms: s.net.ping.ping_ms,
+            rendered_fps: s.frames.rendered_fps,
         }
     }
 }
 
 pub const SENSORS_HEADER: &str = "time_s,fps,frame_time_ms,low1_fps,cpu_load_pct,cpu_max_core_pct,cpu_clock_mhz,\
 cpu_temp_c,cpu_power_w,gpu_load_pct,gpu_clock_mhz,gpu_temp_c,gpu_hotspot_c,gpu_power_w,vram_used_mb,ram_used_mb,\
-game_ram_mb,ping_ms";
+game_ram_mb,ping_ms,rendered_fps";
 
 pub fn sensors_csv(rows: &[SensorRow]) -> String {
     let t0 = rows.first().map_or(0.0, |r| r.t_ms);
@@ -82,6 +85,7 @@ pub fn sensors_csv(rows: &[SensorRow]) -> String {
             opt(r.ram_used_mb, 0),
             opt(r.game_ram_mb, 0),
             opt(r.ping_ms, 1),
+            opt(r.rendered_fps, 1),
         ];
         out.push_str(&cells.join(","));
         out.push('\n');
@@ -115,7 +119,13 @@ mod tests {
     #[test]
     fn sensor_rows_have_one_cell_per_column() {
         let rows = [
-            SensorRow { t_ms: 5000.0, fps: Some(240.4), cpu_temp_c: Some(f32::NAN), ram_used_mb: Some(14_000.0), ..Default::default() },
+            SensorRow {
+                t_ms: 5000.0,
+                fps: Some(240.4),
+                cpu_temp_c: Some(f32::NAN),
+                ram_used_mb: Some(14_000.0),
+                ..Default::default()
+            },
             SensorRow { t_ms: 6000.0, ..Default::default() },
         ];
         let csv = sensors_csv(&rows);
@@ -129,7 +139,10 @@ mod tests {
 
     #[test]
     fn file_names_are_safe() {
-        assert_eq!(file_stem("Half-Life: Alyx", "2026-10-18T09-05-03Z", "frames"), "Half-Life_ Alyx 2026-10-18T09-05-03Z frames");
+        assert_eq!(
+            file_stem("Half-Life: Alyx", "2026-10-18T09-05-03Z", "frames"),
+            "Half-Life_ Alyx 2026-10-18T09-05-03Z frames"
+        );
         assert_eq!(file_stem("  ...", "s", "x"), "Game s x");
     }
 }

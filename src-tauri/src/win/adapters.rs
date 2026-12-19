@@ -71,7 +71,10 @@ mod tests {
             assert!(!g.name.is_empty());
         }
         let known = |luid: &u64| gpus.iter().any(|g| g.luid == *luid);
-        assert!(gpus.is_empty() || gpu_use.memory_mb_by_adapter.keys().any(known), "the counters and DXGI agree on adapter ids");
+        assert!(
+            gpus.is_empty() || gpu_use.memory_mb_by_adapter.keys().any(known),
+            "the counters and DXGI agree on adapter ids"
+        );
     }
 
     #[test]

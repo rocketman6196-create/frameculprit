@@ -1,12 +1,14 @@
-# Checks every push and pull request: version, types, frontend tests, sidecar tests, core logic tests, and that
-# the whole app (including its Windows API smoke tests) compiles. The smoke tests themselves need a real desktop
+# Checks every push and pull request: version, types, lint and formatting, frontend tests, sidecar tests, core logic
+# tests, that the committed TypeScript bindings match the Rust types, and that the whole app (including its Windows
+# API smoke tests) compiles. The smoke tests themselves need a real desktop
 # session (Explorer, monitors, a GPU), which hosted runners don't have, so they run locally (see README → Tests).
 
 name: CI
 
 on:
   push:
-    branches: [master, main]
+    # hitchwise is the working branch; master and main are kept for when it's merged.
+    branches: [hitchwise, master, main]
   pull_request:
 
 concurrency:
@@ -38,6 +40,8 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -47,6 +51,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Typecheck
         run: pnpm typecheck
+      - name: Lint
+        run: pnpm lint
       - name: Frontend tests
         run: pnpm test
       - name: Sidecar tests
@@ -56,9 +62,25 @@ jobs:
         run: pnpm sidecars
       - name: UI build
         run: pnpm build
+      - name: Rust formatting
+        working-directory: src-tauri
+        run: cargo fmt --all --check
       - name: Core tests
         working-directory: src-tauri
         run: cargo test -p frameculprit-core
+      # The core tests regenerate src/bindings (ts-rs). Any change means a Rust type changed without `pnpm bindings`
+      # being run and committed, or a binding was written somewhere it shouldn't be. ts-rs writes LF over the CRLF
+      # copies the checkout made, so line endings alone don't count.
+      - name: Bindings are up to date
+        run: |
+          git diff --ignore-cr-at-eol --exit-code -- src/bindings src-tauri/crates
+          $diff = $LASTEXITCODE
+          $new = git ls-files --others --exclude-standard -- src/bindings src-tauri/crates
+          if ($new) { "New files:"; $new }
+          if ($diff -ne 0 -or $new) { throw "Run pnpm bindings and commit the result." }
+      - name: Clippy
+        working-directory: src-tauri
+        run: cargo clippy --workspace --all-targets -- -D warnings
       - name: App compiles (with its tests)
         working-directory: src-tauri
         run: cargo test -p frameculprit --no-run

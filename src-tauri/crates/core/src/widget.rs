@@ -56,7 +56,11 @@ impl WidgetFeed {
         let live = f.state == CaptureState::Capturing;
         let note = match f.state {
             _ if s.game.is_none() => Some("No game running".into()),
-            CaptureState::Capturing => None,
+            CaptureState::Capturing => f
+                .rendered_fps
+                .zip(f.generated_fps)
+                .filter(|(_, generated)| *generated >= 0.5)
+                .map(|(rendered, generated)| format!("{rendered:.0} rendered + {generated:.0} generated")),
             CaptureState::NeedsPermission => Some("Frame timing needs permission in FrameCulprit".into()),
             CaptureState::Paused => Some("Waiting for frames".into()),
             _ => Some("Starting frame timing\u{2026}".into()),
@@ -85,7 +89,9 @@ impl WidgetFeed {
 /// Whether a folder in `%LOCALAPPDATA%\Packages` belongs to the FrameCulprit widget.
 pub fn is_widget_package(dir_name: &str) -> bool {
     let name = dir_name.split('_').next().unwrap_or("");
-    PACKAGE_NAMES.iter().any(|n| name.eq_ignore_ascii_case(n) || name.to_ascii_lowercase().ends_with(&format!(".{}", n.to_ascii_lowercase())))
+    PACKAGE_NAMES.iter().any(|n| {
+        name.eq_ignore_ascii_case(n) || name.to_ascii_lowercase().ends_with(&format!(".{}", n.to_ascii_lowercase()))
+    })
 }
 
 #[cfg(test)]
@@ -100,7 +106,13 @@ mod tests {
         let off = WidgetFeed::from_snapshot(&s, TempUnit::C);
         assert_eq!((off.game, off.note.as_deref(), off.fps.as_str()), (None, Some("No game running"), "\u{2014}"));
 
-        s.game = Some(GameView { name: "CS2".into(), exe: "cs2.exe".into(), pid: 1, detected_at_ms: 0.0, source: GameSource::Known });
+        s.game = Some(GameView {
+            name: "CS2".into(),
+            exe: "cs2.exe".into(),
+            pid: 1,
+            detected_at_ms: 0.0,
+            source: GameSource::Known,
+        });
         s.frames.state = CaptureState::Capturing;
         s.frames.avg_fps = Some(237.6);
         s.frames.low1_fps = Some(181.2);

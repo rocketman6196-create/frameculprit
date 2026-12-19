@@ -4,14 +4,18 @@ use std::path::Path;
 
 use rusqlite::{Connection, OptionalExtension, params};
 
+use crate::dlss::{DlssMode, DlssResult};
 use crate::profile::Profile;
 use crate::session::SessionReport;
 
-const SCHEMA_VERSION: i32 = 2;
+const SCHEMA_VERSION: i32 = 3;
 
 pub struct Store {
     conn: Connection,
 }
+
+/// What every call here gives back.
+pub type StoreResult<T> = rusqlite::Result<T>;
 
 /// A row of the history list.
 pub type SessionList = Vec<SessionReport>;
@@ -61,9 +65,24 @@ impl Store {
             // Benchmark runs (saved until 1.2.0) share the table; a run is compared with the previous run of the
             // same kind.
             // The column may already be there: older versions added it and set the version in two steps.
-            let has_kind = conn.prepare("SELECT 1 FROM pragma_table_info('sessions') WHERE name = 'kind'")?.exists([])?;
-            let add = if has_kind { "" } else { "ALTER TABLE sessions ADD COLUMN kind TEXT NOT NULL DEFAULT 'session';" };
-            conn.execute_batch(&format!("BEGIN IMMEDIATE; {add} PRAGMA user_version = {SCHEMA_VERSION}; COMMIT;"))?;
+            let has_kind =
+                conn.prepare("SELECT 1 FROM pragma_table_info('sessions') WHERE name = 'kind'")?.exists([])?;
+            let add =
+                if has_kind { "" } else { "ALTER TABLE sessions ADD COLUMN kind TEXT NOT NULL DEFAULT 'session';" };
+            conn.execute_batch(&format!("BEGIN IMMEDIATE; {add} PRAGMA user_version = 2; COMMIT;"))?;
+        }
+        if version < 3 {
+            conn.execute_batch(&format!(
+                "BEGIN IMMEDIATE;
+                 CREATE TABLE IF NOT EXISTS dlss_results (
+                    game_exe TEXT NOT NULL,
+                    mode TEXT NOT NULL,
+                    result TEXT NOT NULL,
+                    PRIMARY KEY (game_exe, mode)
+                 );
+                 PRAGMA user_version = {SCHEMA_VERSION};
+                 COMMIT;",
+            ))?;
         }
         Ok(Self { conn })
     }
@@ -109,6 +128,33 @@ impl Store {
 
     pub fn delete_session(&self, id: i64) -> rusqlite::Result<()> {
         self.conn.execute("DELETE FROM sessions WHERE id = ?1", params![id]).map(|_| ())
+    }
+
+    /// The DLSS comparison of one game, in the order the modes are shown.
+    pub fn dlss_results(&self, game_exe: &str) -> rusqlite::Result<Vec<DlssResult>> {
+        let mut stmt = self.conn.prepare("SELECT result FROM dlss_results WHERE game_exe = ?1")?;
+        let rows = stmt.query_map(params![game_exe.to_ascii_lowercase()], |r| r.get::<_, String>(0))?;
+        let found: Vec<DlssResult> =
+            rows.filter_map(Result::ok).filter_map(|json| serde_json::from_str(&json).ok()).collect();
+        Ok(DlssMode::ALL.iter().filter_map(|m| found.iter().find(|r| r.mode == *m).cloned()).collect())
+    }
+
+    /// Keeps the newest measurement of each mode.
+    pub fn save_dlss_result(&self, game_exe: &str, result: &DlssResult) -> rusqlite::Result<()> {
+        let json = serde_json::to_string(result).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+        self.conn
+            .execute(
+                "INSERT INTO dlss_results (game_exe, mode, result) VALUES (?1, ?2, ?3)
+                 ON CONFLICT (game_exe, mode) DO UPDATE SET result = excluded.result",
+                params![game_exe.to_ascii_lowercase(), result.mode.as_str(), json],
+            )
+            .map(|_| ())
+    }
+
+    pub fn clear_dlss_results(&self, game_exe: &str) -> rusqlite::Result<()> {
+        self.conn
+            .execute("DELETE FROM dlss_results WHERE game_exe = ?1", params![game_exe.to_ascii_lowercase()])
+            .map(|_| ())
     }
 
     pub fn profiles(&self) -> rusqlite::Result<Vec<Profile>> {
@@ -251,7 +297,8 @@ mod tests {
     #[test]
     fn benchmark_runs_from_before_are_compared_with_each_other() {
         let s = Store::open_in_memory().unwrap();
-        let bench = |t: f64| SessionReport { kind: crate::session::ReportKind::Benchmark, ..report("cs2.exe", t, 250.0) };
+        let bench =
+            |t: f64| SessionReport { kind: crate::session::ReportKind::Benchmark, ..report("cs2.exe", t, 250.0) };
         let b1 = s.add_session(&bench(1000.0)).unwrap();
         let session = s.add_session(&report("cs2.exe", 2000.0, 200.0)).unwrap();
         let b2 = s.add_session(&bench(3000.0)).unwrap();
@@ -270,10 +317,60 @@ mod tests {
         )
         .unwrap();
         let old = serde_json::to_string(&report("cs2.exe", 1.0, 100.0)).unwrap();
-        conn.execute("INSERT INTO sessions (game_exe, started_ms, report) VALUES ('cs2.exe', 1.0, ?1)", params![old]).unwrap();
+        conn.execute("INSERT INTO sessions (game_exe, started_ms, report) VALUES ('cs2.exe', 1.0, ?1)", params![old])
+            .unwrap();
         let s = Store::init(conn).unwrap();
         let newer = s.add_session(&report("cs2.exe", 2.0, 120.0)).unwrap();
         assert_eq!(s.previous(&newer).unwrap().unwrap().avg_fps, Some(100.0), "old rows count as sessions");
+    }
+
+    #[test]
+    fn a_version_two_database_keeps_its_rows_and_gains_the_dlss_table() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE sessions (id INTEGER PRIMARY KEY, game_exe TEXT NOT NULL, started_ms REAL NOT NULL, report TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'session');
+             CREATE TABLE profiles (game_exe TEXT PRIMARY KEY, profile TEXT NOT NULL);
+             PRAGMA user_version = 2;",
+        )
+        .unwrap();
+        // As 1.2.1 wrote it: no `renderedFps`.
+        let mut old = serde_json::to_value(report("cs2.exe", 1.0, 100.0)).unwrap();
+        old.as_object_mut().unwrap().remove("renderedFps").expect("the new field");
+        conn.execute(
+            "INSERT INTO sessions (game_exe, started_ms, report) VALUES ('cs2.exe', 1.0, ?1)",
+            params![old.to_string()],
+        )
+        .unwrap();
+        let s = Store::init(conn).unwrap();
+        assert_eq!(version(&s), SCHEMA_VERSION);
+        assert_eq!(s.sessions(None, 10).unwrap()[0].rendered_fps, None);
+        assert!(s.dlss_results("cs2.exe").unwrap().is_empty());
+    }
+
+    #[test]
+    fn dlss_results_are_kept_per_game_and_mode() {
+        let s = Store::open_in_memory().unwrap();
+        let result = |mode, fps| DlssResult {
+            mode,
+            measured_ms: 1.0,
+            seconds: 30.0,
+            fps,
+            rendered_fps: None,
+            low1_fps: None,
+            doubt: None,
+        };
+        s.save_dlss_result("Game.exe", &result(DlssMode::FrameGen, 90.0)).unwrap();
+        s.save_dlss_result("game.exe", &result(DlssMode::Off, 40.0)).unwrap();
+        s.save_dlss_result("game.exe", &result(DlssMode::Off, 42.0)).unwrap();
+        s.save_dlss_result("other.exe", &result(DlssMode::On, 60.0)).unwrap();
+        let game = s.dlss_results("GAME.exe").unwrap();
+        assert_eq!(
+            game.iter().map(|r| (r.mode, r.fps)).collect::<Vec<_>>(),
+            [(DlssMode::Off, 42.0), (DlssMode::FrameGen, 90.0)]
+        );
+        s.clear_dlss_results("game.exe").unwrap();
+        assert!(s.dlss_results("game.exe").unwrap().is_empty());
+        assert_eq!(s.dlss_results("other.exe").unwrap().len(), 1, "another game's stay");
     }
 
     #[test]

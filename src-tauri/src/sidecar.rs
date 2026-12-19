@@ -157,10 +157,10 @@ impl Sidecar {
                         stdin.take();
                     }
                     // No waiting here: the supervisor sees the pipe close and starts a new sidecar.
-                    if let Ok(mut child) = self.child.lock() {
-                        if let Some(child) = child.as_mut() {
-                            let _ = child.kill();
-                        }
+                    if let Ok(mut child) = self.child.lock()
+                        && let Some(child) = child.as_mut()
+                    {
+                        let _ = child.kill();
                     }
                 }
                 false
@@ -252,7 +252,13 @@ fn supervise(ctx: Supervisor) {
         }
 
         let Some(path) = sidecar_path().filter(|p| p.exists()) else {
-            set_state(&feed, SensorsState::Unavailable, Some("The sensor helper (frameculprit-sensors.exe) is missing. Reinstall FrameCulprit to restore temperatures."));
+            set_state(
+                &feed,
+                SensorsState::Unavailable,
+                Some(
+                    "The sensor helper (frameculprit-sensors.exe) is missing. Reinstall FrameCulprit to restore temperatures.",
+                ),
+            );
             thread::sleep(MAX_BACKOFF);
             continue;
         };
@@ -319,11 +325,11 @@ fn supervise(ctx: Supervisor) {
             // The last readings are stale from here on: show none rather than numbers that no longer move.
             f.sample = None;
         }
-        if let Ok(mut slot) = child_slot.lock() {
-            if let Some(mut c) = slot.take() {
-                let _ = c.kill();
-                let _ = c.wait();
-            }
+        if let Ok(mut slot) = child_slot.lock()
+            && let Some(mut c) = slot.take()
+        {
+            let _ = c.kill();
+            let _ = c.wait();
         }
 
         if stopped.load(Ordering::SeqCst) {

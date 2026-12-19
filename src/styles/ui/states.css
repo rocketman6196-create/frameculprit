@@ -5,9 +5,10 @@
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--pad-card);
-  background: var(--surface);
+  background: var(--surface-grad);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--edge-hi), var(--shadow-card);
   min-width: 0;
 }
 
@@ -69,6 +70,25 @@
   padding: var(--space-6);
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-lg);
+}
+
+.state.empty {
+  border-style: solid;
+  border-color: var(--border);
+  background: radial-gradient(120% 140% at 0% 0%, var(--surface-hi), transparent 70%);
+}
+
+/* What will appear here, in a raised square above the title. */
+.state-icon {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  box-shadow: var(--edge-hi), var(--shadow-1);
+  color: var(--text-2);
 }
 
 .state h3 {

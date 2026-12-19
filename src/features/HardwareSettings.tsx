@@ -71,7 +71,7 @@ export function HardwareSettings({
             )}
           </dd>
           <dt>Sensor helper</dt>
-          <dd>{env ? env.sensors[0].toUpperCase() + env.sensors.slice(1) : DASH}</dd>
+          <dd>{env ? env.sensors.charAt(0).toUpperCase() + env.sensors.slice(1) : DASH}</dd>
           <dt>Frame capture</dt>
           <dd>
             {env == null ? (

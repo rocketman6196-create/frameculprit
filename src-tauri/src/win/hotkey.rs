@@ -9,7 +9,9 @@ use frameculprit_core::hotkey::{self, Hotkey};
 use windows::Win32::Foundation::{LPARAM, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{HOT_KEY_MODIFIERS, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey};
-use windows::Win32::UI::WindowsAndMessaging::{GetMessageW, MSG, PM_NOREMOVE, PeekMessageW, PostThreadMessageW, WM_APP, WM_HOTKEY, WM_QUIT};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetMessageW, MSG, PM_NOREMOVE, PeekMessageW, PostThreadMessageW, WM_APP, WM_HOTKEY, WM_QUIT,
+};
 
 const ID: i32 = 1;
 const WM_REBIND: u32 = WM_APP + 1;
@@ -49,13 +51,15 @@ impl HotkeyListener {
                             }
                             let wanted = s.lock().ok().and_then(|g| g.wanted);
                             let result = match wanted {
-                                Some(h) => RegisterHotKey(None, ID, HOT_KEY_MODIFIERS(h.modifiers) | MOD_NOREPEAT, h.vk)
-                                    .map_err(|_| {
-                                        format!(
-                                            "Another app already uses {}. Pick a different hotkey in Settings.",
-                                            hotkey::format(h)
-                                        )
-                                    }),
+                                Some(h) => {
+                                    RegisterHotKey(None, ID, HOT_KEY_MODIFIERS(h.modifiers) | MOD_NOREPEAT, h.vk)
+                                        .map_err(|_| {
+                                            format!(
+                                                "Another app already uses {}. Pick a different hotkey.",
+                                                hotkey::format(h)
+                                            )
+                                        })
+                                }
                                 None => Ok(()),
                             };
                             registered = wanted.is_some() && result.is_ok();

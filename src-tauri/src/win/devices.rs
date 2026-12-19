@@ -6,8 +6,8 @@ use windows::Win32::Devices::DeviceAndDriverInstallation::{
     CM_Get_Device_ID_ListW, CM_LOCATE_DEVNODE_NORMAL, CM_Locate_DevNodeW, CR_SUCCESS,
 };
 use windows::Win32::Devices::Properties::{
-    DEVPKEY_Device_DeviceDesc, DEVPKEY_Device_DriverDate, DEVPKEY_Device_DriverVersion, DEVPROP_TYPE_BYTE, DEVPROP_TYPE_FILETIME,
-    DEVPROP_TYPE_STRING, DEVPROP_TYPE_UINT16, DEVPROP_TYPE_UINT32, DEVPROPTYPE,
+    DEVPKEY_Device_DeviceDesc, DEVPKEY_Device_DriverDate, DEVPKEY_Device_DriverVersion, DEVPROP_TYPE_BYTE,
+    DEVPROP_TYPE_FILETIME, DEVPROP_TYPE_STRING, DEVPROP_TYPE_UINT16, DEVPROP_TYPE_UINT32, DEVPROPTYPE,
 };
 use windows::Win32::Foundation::DEVPROPKEY;
 use windows::core::{GUID, PCWSTR};
@@ -42,7 +42,8 @@ fn string(devinst: u32, key: &DEVPROPKEY) -> Option<String> {
     if kind != DEVPROP_TYPE_STRING {
         return None;
     }
-    let wide: Vec<u16> = buf.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|&c| c != 0).collect();
+    let wide: Vec<u16> =
+        buf.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|&c| c != 0).collect();
     let s = String::from_utf16_lossy(&wide).trim().to_owned();
     (!s.is_empty()).then_some(s)
 }

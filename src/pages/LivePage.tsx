@@ -1,5 +1,6 @@
 import { BottleneckCard } from "../features/BottleneckCard";
 import { CpuCard, SkeletonCard } from "../features/CpuCard";
+import { DlssCard } from "../features/DlssCard";
 import { FrameTimeGraph } from "../features/FrameTimeGraph";
 import { FramesCard } from "../features/FramesCard";
 import { GpuCard } from "../features/GpuCard";
@@ -29,6 +30,7 @@ export function LivePage() {
         <GpuCard gpu={snapshot?.gpu ?? null} env={snapshot?.env ?? null} unit={unit} />
         {snapshot ? <RamCard ram={snapshot.ram} /> : <SkeletonCard label="System RAM" />}
       </div>
+      {snapshot && <DlssCard dlss={snapshot.dlss} frames={snapshot.frames} playing={snapshot.game != null} />}
       <FrameTimeGraph live={snapshot?.frames.state === "capturing"} />
     </>
   );

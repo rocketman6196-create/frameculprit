@@ -1,7 +1,9 @@
 //! Total bytes through the PC's physical network adapters, from the interface counters Windows keeps. This
 //! reads local counters only; it sends nothing.
 
-use windows::Win32::NetworkManagement::IpHelper::{FreeMibTable, GetIfTable2, IF_TYPE_SOFTWARE_LOOPBACK, MIB_IF_TABLE2};
+use windows::Win32::NetworkManagement::IpHelper::{
+    FreeMibTable, GetIfTable2, IF_TYPE_SOFTWARE_LOOPBACK, MIB_IF_TABLE2,
+};
 use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
 
 /// Bytes in plus out since each adapter came up.

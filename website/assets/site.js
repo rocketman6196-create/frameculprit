@@ -45,11 +45,12 @@ async function updateDownloadButtons() {
     return; // Keep the plain "Download for Windows" link, which still works.
   }
   if (info.none) {
-    // Nothing published yet: point at the releases page instead of a download that would fail.
+    // GitHub reports no latest release (between a release being removed and the next one, say): point at the
+    // releases page instead of a download that would fail.
     for (const a of document.querySelectorAll("[data-download]")) a.href = RELEASES;
-    for (const l of labels) l.textContent = "First release coming soon";
+    for (const l of labels) l.textContent = "Download from GitHub";
     for (const n of document.querySelectorAll("[data-download-note]"))
-      n.textContent = "Watch the releases page on GitHub to get it the day it's out.";
+      n.textContent = "Every version is on the releases page on GitHub.";
     return;
   }
   const size = info.sizeMb ? ` · ${info.sizeMb.toFixed(1)} MB` : "";

@@ -6,5 +6,7 @@ export type Accent = { name: string; value: string };
 
 export const ACCENTS: Accent[] = list;
 
+const first = ACCENTS[0];
+if (!first) throw new Error("accents.json lists no colours.");
 /** The first colour is the default, and the one the stylesheet starts with. */
-export const DEFAULT_ACCENT = ACCENTS[0].value;
+export const DEFAULT_ACCENT = first.value;

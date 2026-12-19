@@ -17,8 +17,8 @@ use frameculprit_core::protocol::{Command, FanApply, GpuApply, TuningCaps};
 use frameculprit_core::settings::Settings;
 use frameculprit_core::snapshot::{SensorFeed, primary_gpu};
 use frameculprit_core::tuning::{
-    Applied, CRASH_NOTICE, CRASH_NOTICE_NOT_ADMIN, FanEngine, FanGroup, FanSet, FanTarget, FanView, GpuTune, Safety, Temps, Tick, TuningGpuView,
-    TuningSettings, TuningState, TuningStatus, driver_reset_notice, other_vendor_text,
+    Applied, CRASH_NOTICE, CRASH_NOTICE_NOT_ADMIN, FanEngine, FanGroup, FanSet, FanTarget, FanView, GpuTune, Safety,
+    Temps, Tick, TuningGpuView, TuningSettings, TuningState, TuningStatus, driver_reset_notice, other_vendor_text,
 };
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -95,7 +95,8 @@ impl Tuning {
         let now = now_ms();
         let settings = state.settings.lock().map(|s| s.tuning.clone()).unwrap_or_default();
         let feed = state.sidecar.feed();
-        let profile_set = state.sessions.current_profile().and_then(|p| p.fan_set).filter(|n| settings.set(n).is_some());
+        let profile_set =
+            state.sessions.current_profile().and_then(|p| p.fan_set).filter(|n| settings.set(n).is_some());
         let mut save: Option<TuningSettings> = None;
         let Ok(mut i) = self.inner.lock() else { return };
 
@@ -108,7 +109,11 @@ impl Tuning {
             i.engine.forget();
             i.sent_gpu = None;
             self.set_marker(false, i.recover);
-            i.status = TuningStatus { fan_sets: settings.fan_sets.clone(), default_set: settings.fan_set.clone(), ..Default::default() };
+            i.status = TuningStatus {
+                fan_sets: settings.fan_sets.clone(),
+                default_set: settings.fan_set.clone(),
+                ..Default::default()
+            };
             return;
         }
 
@@ -136,7 +141,8 @@ impl Tuning {
             }
             if !i.started {
                 i.started = true;
-                let same_card = settings.gpu.is_stock() || gpu_caps.as_ref().map(|g| &g.name) == settings.gpu_name.as_ref();
+                let same_card =
+                    settings.gpu.is_stock() || gpu_caps.as_ref().map(|g| &g.name) == settings.gpu_name.as_ref();
                 if settings.apply_at_start && settings.proven && self.admin && same_card && !settings.is_stock() {
                     log::info!("tuning: applying the saved settings ({})", settings.gpu.describe());
                     i.applied = Applied::from_settings(&settings);
@@ -200,8 +206,17 @@ impl Tuning {
                 .fans
                 .iter()
                 .map(|f| {
-                    let target = set.as_ref().and_then(|s| s.setting(&f.id)).map_or(FanTarget::Auto, |s| i.engine.target(s, &temps));
-                    FanApply { id: f.id.clone(), pct: match target { FanTarget::Auto => None, FanTarget::Pct(p) => Some(p) } }
+                    let target = set
+                        .as_ref()
+                        .and_then(|s| s.setting(&f.id))
+                        .map_or(FanTarget::Auto, |s| i.engine.target(s, &temps));
+                    FanApply {
+                        id: f.id.clone(),
+                        pct: match target {
+                            FanTarget::Auto => None,
+                            FanTarget::Pct(p) => Some(p),
+                        },
+                    }
                 })
                 .collect();
 
@@ -290,7 +305,13 @@ impl Tuning {
             fans,
             applied_gpu: i.applied.gpu,
             fans_on: i.applied.fans_on,
-            fan_set: i.applied.trial_set.as_ref().map(|s| s.name.clone()).or(profile_set).unwrap_or_else(|| settings.fan_set.clone()),
+            fan_set: i
+                .applied
+                .trial_set
+                .as_ref()
+                .map(|s| s.name.clone())
+                .or(profile_set)
+                .unwrap_or_else(|| settings.fan_set.clone()),
             fan_set_from_profile: from_profile,
             trial_set: i.applied.trial_set.clone(),
             cpu_c: temps.cpu,
@@ -360,10 +381,10 @@ impl Tuning {
 
     /// Undoes what's being tried now.
     pub fn revert(&self) {
-        if let Ok(mut i) = self.inner.lock() {
-            if let Some(previous) = i.safety.revert() {
-                i.applied = previous;
-            }
+        if let Ok(mut i) = self.inner.lock()
+            && let Some(previous) = i.safety.revert()
+        {
+            i.applied = previous;
         }
         self.wake();
     }
@@ -384,7 +405,13 @@ impl Tuning {
     }
 
     /// Turns tuning on or off, and applying the saved settings at start.
-    pub fn set_options(&self, app: &AppHandle, state: &AppState, enabled: bool, apply_at_start: bool) -> Result<Settings, String> {
+    pub fn set_options(
+        &self,
+        app: &AppHandle,
+        state: &AppState,
+        enabled: bool,
+        apply_at_start: bool,
+    ) -> Result<Settings, String> {
         let settings = update_settings(app, state, |t| {
             t.enabled = enabled;
             t.apply_at_start = apply_at_start;
@@ -426,7 +453,8 @@ impl Tuning {
     /// FrameCulprit is closing cleanly: back to stock now, and no crash marker.
     pub fn shutdown(&self, app: &AppHandle, state: &AppState) {
         self.session_ended(app, state);
-        let (tuned, recovering) = self.inner.lock().map(|i| (!i.applied.is_stock(), i.recover)).unwrap_or((false, true));
+        let (tuned, recovering) =
+            self.inner.lock().map(|i| (!i.applied.is_stock(), i.recover)).unwrap_or((false, true));
         if tuned && self.admin {
             state.sidecar.send(&Command::Reset { all: false });
         }

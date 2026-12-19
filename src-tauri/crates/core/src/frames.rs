@@ -30,17 +30,79 @@ pub struct Frame {
     pub cpu_busy_ms: Option<f32>,
     pub gpu_busy_ms: Option<f32>,
     pub displayed: bool,
+    /// Pictures this frame put on the screen: 1, or more when it stands for a rendered frame with the ones Frame
+    /// Generation added to it (see [`crate::framegen`]).
+    pub shown: u32,
+    /// Frames the game handed to Windows for it, on screen or not.
+    pub sent: u32,
+}
+
+impl Frame {
+    pub fn new(t_ms: f64, ms: f32) -> Self {
+        Self { t_ms, ms, cpu_busy_ms: None, gpu_busy_ms: None, displayed: true, shown: 1, sent: 1 }
+    }
+
+    /// Pictures on the screen, 0 for a frame that never got there. (On its own such a frame still counts as one in
+    /// the FPS, as in every FPS counter.)
+    pub(crate) fn shown_or_zero(&self) -> u32 {
+        if self.displayed { self.shown } else { 0 }
+    }
 }
 
 impl From<&FrameRecord> for Frame {
     fn from(r: &FrameRecord) -> Self {
         Self {
-            t_ms: r.time_ms,
-            ms: r.frame_ms as f32,
             cpu_busy_ms: r.cpu_busy_ms.map(|v| v as f32),
             gpu_busy_ms: r.gpu_busy_ms.map(|v| v as f32),
             displayed: r.displayed,
+            ..Self::new(r.time_ms, r.frame_ms as f32)
         }
+    }
+}
+
+/// PresentMon's frame times add up to the time that passed, but a row's own timestamp is sometimes far off. One such
+/// row would throw everything older than a minute out of the window, so a timestamp that contradicts the frame times
+/// is replaced by theirs.
+#[derive(Debug, Default)]
+pub struct CaptureClock {
+    last: Option<f64>,
+    /// Timestamps in a row that didn't fit, and where the latest of them was.
+    strays: u32,
+    stray_at: f64,
+}
+
+impl CaptureClock {
+    /// How far a timestamp may be from the one before plus the frame time.
+    const SLACK_MS: f64 = 2_000.0;
+    /// After this many that agree with each other, they are right and we were wrong.
+    const AGREE: u32 = 20;
+
+    pub fn clear(&mut self) {
+        *self = Self::default();
+    }
+
+    /// The time to use for a frame stamped `t_ms` that took `ms`.
+    pub fn settle(&mut self, t_ms: f64, ms: f64) -> f64 {
+        let Some(last) = self.last else {
+            self.last = Some(t_ms);
+            return t_ms;
+        };
+        let fits = |from: f64| (t_ms - (from + ms)).abs() <= Self::SLACK_MS;
+        let t = if fits(last) {
+            self.strays = 0;
+            t_ms
+        } else {
+            self.strays = if self.strays > 0 && fits(self.stray_at) { self.strays + 1 } else { 1 };
+            self.stray_at = t_ms;
+            if self.strays >= Self::AGREE {
+                self.strays = 0;
+                t_ms
+            } else {
+                last + ms
+            }
+        };
+        self.last = Some(t);
+        t
     }
 }
 
@@ -53,7 +115,13 @@ pub struct Stutter {
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct FrameStats {
+    /// Frames on the screen a second, generated ones included.
     pub avg_fps: f32,
+    /// Frames the game rendered a second, when Frame Generation adds others.
+    pub rendered_fps: Option<f32>,
+    /// With Frame Generation: frames sent a second that never reached the screen. Not part of `avg_fps`.
+    pub hidden_fps: Option<f32>,
+    /// Average time of a rendered frame.
     pub frame_time_ms: f32,
     /// FPS at the 99th-percentile frame time over the last 60 s.
     pub low1_fps: Option<f32>,
@@ -127,13 +195,13 @@ impl FrameWindow {
         }
 
         let s = Stutter { t_ms: frame.t_ms, ms: frame.ms, median_ms: median };
-        if let Some(last) = self.stutters.back_mut() {
-            if s.t_ms - last.t_ms < STUTTER_MERGE_MS {
-                if s.ms > last.ms {
-                    *last = s;
-                }
-                return None;
+        if let Some(last) = self.stutters.back_mut()
+            && s.t_ms - last.t_ms < STUTTER_MERGE_MS
+        {
+            if s.ms > last.ms {
+                *last = s;
             }
+            return None;
         }
         self.stutters.push_back(s);
         Some(s)
@@ -148,11 +216,13 @@ impl FrameWindow {
         let latest = self.latest_t()?;
 
         let avg_from = latest - AVG_WINDOW_MS;
-        let (mut n, mut sum) = (0u32, 0f64);
+        let (mut n, mut sum, mut shown, mut sent) = (0u32, 0f64, 0u32, 0u32);
         let (mut gpu_sum, mut gpu_frames_sum, mut cpu_sum, mut cpu_frames_sum) = (0f64, 0f64, 0f64, 0f64);
         for f in self.frames.iter().rev().take_while(|f| f.t_ms >= avg_from) {
             n += 1;
             sum += f.ms as f64;
+            shown += f.shown.max(1);
+            sent += f.sent;
             if let Some(g) = f.gpu_busy_ms {
                 gpu_sum += g as f64;
                 gpu_frames_sum += f.ms as f64;
@@ -165,7 +235,8 @@ impl FrameWindow {
         if n == 0 || sum <= 0.0 {
             return None;
         }
-        let avg_fps = (n as f64 * 1000.0 / sum) as f32;
+        let per_second = |count: u32| (count as f64 * 1000.0 / sum) as f32;
+        let generated = sent > n;
 
         self.scratch.clear();
         self.scratch.extend(self.frames.iter().map(|f| f.ms));
@@ -178,11 +249,14 @@ impl FrameWindow {
         let recent_from = latest - RECENT_MS;
 
         Some(FrameStats {
-            avg_fps,
-            frame_time_ms: 1000.0 / avg_fps,
+            avg_fps: per_second(shown),
+            rendered_fps: generated.then(|| per_second(n)),
+            hidden_fps: generated.then(|| per_second(sent.saturating_sub(shown))),
+            frame_time_ms: (sum / n as f64) as f32,
             low1_fps,
             low01_fps,
-            cap_fps: self.detect_cap(latest),
+            // The cap applies to what's on screen, so it's given in the same terms as `avg_fps`.
+            cap_fps: self.detect_cap(latest).map(|cap| (cap * shown as f32 / n as f32).round()),
             gpu_busy_pct,
             cpu_busy_pct,
             stutters: self.stutters.len() as u32,
@@ -239,10 +313,14 @@ pub fn view(
         state,
         message,
         avg_fps: Some(s.avg_fps),
+        rendered_fps: s.rendered_fps,
+        generated_fps: s.rendered_fps.map(|r| (s.avg_fps - r).max(0.0)),
+        hidden_fps: s.hidden_fps,
         frame_time_ms: Some(s.frame_time_ms),
         low1_fps: s.low1_fps,
         low01_fps: s.low01_fps,
-        low01_warn: s.low01_fps.is_some_and(|l| l < s.avg_fps * LOW01_WARN_RATIO),
+        // The lows are of rendered frames, so they're held against the rendered rate.
+        low01_warn: s.low01_fps.is_some_and(|l| l < s.rendered_fps.unwrap_or(s.avg_fps) * LOW01_WARN_RATIO),
         cap_fps: s.cap_fps,
         present_mode,
         stutters: s.stutters,
@@ -281,7 +359,7 @@ mod tests {
     use crate::presentmon::CsvSchema;
 
     fn frame(t: f64, ms: f32, gpu: f32) -> Frame {
-        Frame { t_ms: t, ms, cpu_busy_ms: None, gpu_busy_ms: Some(gpu), displayed: true }
+        Frame { gpu_busy_ms: Some(gpu), ..Frame::new(t, ms) }
     }
 
     /// Feeds `count` frames of `ms` each; returns the time after the last frame.
@@ -363,6 +441,38 @@ mod tests {
         assert_eq!(s.stutters, 2);
         assert_eq!(s.recent_stutters, 1);
         assert_eq!(s.cpu_busy_pct, Some(90.0), "only frames that report CPU busy count");
+    }
+
+    #[test]
+    fn a_wrong_timestamp_does_not_empty_the_window() {
+        let mut clock = CaptureClock::default();
+        let mut w = FrameWindow::default();
+        let mut t = 0.0;
+        for i in 0..2000 {
+            t += 10.0;
+            // Every 50th row is stamped hours ahead, or back at zero.
+            let stamp = match i % 100 {
+                30 => t + 1e7,
+                80 => 0.0,
+                _ => t,
+            };
+            w.push(frame(clock.settle(stamp, 10.0), 10.0, 9.9), PresentMode::IndependentFlip);
+        }
+        assert_eq!(w.stats().unwrap().frames, 2000);
+        assert!((w.latest_t().unwrap() - t).abs() < 0.01);
+    }
+
+    #[test]
+    fn the_clock_follows_long_pauses_and_a_lasting_jump() {
+        let mut clock = CaptureClock::default();
+        assert_eq!(clock.settle(500.0, 10.0), 500.0);
+        assert_eq!(clock.settle(300_500.0, 300_000.0), 300_500.0, "minimised for five minutes");
+        let mut t = 900_000.0;
+        for _ in 0..30 {
+            t += 10.0;
+            clock.settle(t, 10.0);
+        }
+        assert_eq!(clock.settle(t + 10.0, 10.0), t + 10.0, "followed once it stays there");
     }
 
     #[test]

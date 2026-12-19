@@ -94,9 +94,10 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           onKeyDown={(e) => {
             const to = nextIndex(e.key, i, options.length);
-            if (to == null) return;
+            const option = to == null ? undefined : options[to];
+            if (to == null || !option) return;
             e.preventDefault();
-            onChange(options[to].value);
+            onChange(option.value);
             buttons.current[to]?.focus();
           }}
         >

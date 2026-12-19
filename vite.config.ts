@@ -38,6 +38,7 @@ export default defineConfig(() => ({
     },
   },
   test: {
-    include: ["src/**/*.test.ts"],
+    // Component tests (.test.tsx) choose jsdom with a comment at their top; the rest run in Node.
+    include: ["src/**/*.test.{ts,tsx}"],
   },
 }));

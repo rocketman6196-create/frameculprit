@@ -7,10 +7,27 @@
   user-select: text;
 }
 
-/* Settings → Recording: the frame-rate buttons with the box for any other number. */
+/* The Recording page's frame-rate buttons with the box for any other number. */
 .fps-choice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--space-5);
+}
+
+/* The Recording page: the controls, then the settings, one column. */
+.recording-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  max-width: 920px;
+}
+
+.rec-controls.live {
+  border-color: color-mix(in srgb, var(--hot) 45%, var(--border));
+}
+
+.rec-now {
+  font-size: var(--text-lg);
+  color: var(--text);
 }

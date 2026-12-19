@@ -6,12 +6,37 @@ import { fps } from "../lib/format";
 import { comparePair, filterSessions, gamesIn, prunePicked, togglePick, type Kind } from "../lib/history";
 import { duration, when } from "../lib/sessions";
 import { useStore } from "../lib/store";
+import { RecordingsList } from "../features/RecordingsList";
 import { Segmented, Select } from "../ui/controls";
 import { EmptyState, ErrorState, Skeleton } from "../ui/states";
+import { HistoryIcon } from "../ui/icons";
+
+type View = "sessions" | "recordings";
+
+/** Session reports, and the recordings and replay clips saved while playing. */
+export function HistoryPage() {
+  const [view, setView] = useState<View>("sessions");
+  return (
+    <>
+      <div className="toolbar">
+        <Segmented
+          label="Show"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "sessions", label: "Sessions" },
+            { value: "recordings", label: "Recordings" },
+          ]}
+        />
+      </div>
+      {view === "sessions" ? <SessionsView /> : <RecordingsList />}
+    </>
+  );
+}
 
 /** Every saved session, newest first, filterable by game; pick any two to compare. Benchmark runs saved before
  * 1.2.0 are listed too, with a filter that shows only when there are some. */
-export function HistoryPage() {
+function SessionsView() {
   const openReport = useStore((s) => s.setReportId);
   const openCompare = useStore((s) => s.openCompare);
   const reportId = useStore((s) => s.reportId);
@@ -64,7 +89,7 @@ export function HistoryPage() {
 
   if (sessions.length === 0) {
     return (
-      <EmptyState title="No sessions yet">
+      <EmptyState title="No sessions yet" icon={<HistoryIcon />}>
         Play for at least a minute and FrameCulprit saves a report when the game closes. Each one is compared with the
         session before it, and you can pick any two to compare.
       </EmptyState>

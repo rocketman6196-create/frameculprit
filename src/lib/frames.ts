@@ -22,7 +22,7 @@ export class FrameBuffer {
   }
 
   latest(): number | null {
-    return this.length > 0 ? this.t[this.t.length - 1] : null;
+    return this.t[this.t.length - 1] ?? null;
   }
 
   clear(): void {
@@ -50,7 +50,7 @@ export class FrameBuffer {
     const latest = this.latest();
     if (latest == null) return;
     const cutoff = latest - GRAPH_WINDOW_MS;
-    while (this.start < this.t.length && this.t[this.start] < cutoff) this.start++;
+    while ((this.t[this.start] ?? Infinity) < cutoff) this.start++;
     // Compact occasionally instead of shifting arrays on every frame.
     if (this.start > 20_000) {
       this.t = this.t.slice(this.start);
@@ -95,15 +95,17 @@ export function columns(buf: FrameBuffer, latest: number, width: number): (Colum
   const sums = new Array(width).fill(0);
   const counts = new Array(width).fill(0);
   for (let i = buf.first; i < buf.t.length; i++) {
-    const x = Math.floor((buf.t[i] - from) / perPx);
-    if (x < 0 || x >= width) continue;
+    const t = buf.t[i];
     const v = buf.ms[i];
+    if (t === undefined || v === undefined) continue;
+    const x = Math.floor((t - from) / perPx);
+    if (x < 0 || x >= width) continue;
     const c = out[x];
     if (c) {
       if (v < c.min) c.min = v;
       if (v > c.max) c.max = v;
     } else {
-      out[x] = { min: v, max: v, mean: v, t: buf.t[i] };
+      out[x] = { min: v, max: v, mean: v, t };
     }
     sums[x] += v;
     counts[x]++;

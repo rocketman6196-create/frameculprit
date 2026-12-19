@@ -2,6 +2,7 @@ import type { EnvInfo } from "../bindings/EnvInfo";
 import type { FramesView } from "../bindings/FramesView";
 import type { PresentMode } from "../bindings/PresentMode";
 import { allowFrameCapture, relaunchAsAdmin } from "../lib/backend";
+import { frameSplit } from "../lib/dlss";
 import { EXPLAIN } from "../lib/explain";
 import { DASH, fps } from "../lib/format";
 import { settingsFromBackend } from "../lib/settings";
@@ -41,6 +42,7 @@ export function FramesCard({
 }) {
   const state = frames?.state ?? "noGame";
   const live = state === "capturing" || state === "paused";
+  const split = live ? frameSplit(frames) : null;
   const pill = STATE_PILL[state];
   const sub = live && frames?.presentMode ? MODE_LABEL[frames.presentMode] : subFor(state);
 
@@ -55,7 +57,7 @@ export function FramesCard({
       <div className="headline">
         <div {...hint(EXPLAIN.fps)}>
           <AnimatedNumber value={live ? frames?.avgFps : null} className="big" />
-          <span className="unit">FPS avg</span>
+          <span className="unit">{split ? "FPS on screen" : "FPS avg"}</span>
         </div>
         <div className="peak">
           <div {...hint(EXPLAIN.fpsCap)}>
@@ -63,6 +65,18 @@ export function FramesCard({
           </div>
         </div>
       </div>
+
+      {split && (
+        <div className="note split" {...hint(EXPLAIN.frameGen)}>
+          <span className="mono">{split.rendered}</span> rendered + <span className="mono">{split.generated}</span> generated
+          {split.hidden > 0 && (
+            <span {...hint(EXPLAIN.hiddenFrames)}>
+              {" · "}
+              <span className="mono">{split.hidden}</span> more never reached the screen
+            </span>
+          )}
+        </div>
+      )}
 
       <div className="note">
         {overlayBlocked ? (

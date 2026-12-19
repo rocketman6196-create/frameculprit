@@ -52,7 +52,13 @@ pub fn command_line(pid: u32, create_time: i64) -> Option<String> {
     let mut needed = 0u32;
     let bytes = (buf.len() * 8) as u32;
     let status = unsafe {
-        NtQueryInformationProcess(h.0, PROCESS_COMMAND_LINE_INFORMATION, buf.as_mut_ptr() as *mut c_void, bytes, &mut needed)
+        NtQueryInformationProcess(
+            h.0,
+            PROCESS_COMMAND_LINE_INFORMATION,
+            buf.as_mut_ptr() as *mut c_void,
+            bytes,
+            &mut needed,
+        )
     };
     if status.0 < 0 {
         return None;

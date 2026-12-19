@@ -203,8 +203,7 @@ impl ActivityLog {
             return Resolution::Pending;
         }
         let (from, to) = (t_ms - MATCH_MS, t_ms + MATCH_MS);
-        let window: Vec<&ActivityTick> =
-            self.ticks.iter().filter(|k| k.t_ms > from && k.t_ms - k.dt_ms < to).collect();
+        let window: Vec<&ActivityTick> = self.ticks.iter().filter(|k| k.t_ms > from && k.t_ms - k.dt_ms < to).collect();
         let baseline: Vec<&ActivityTick> =
             self.ticks.iter().filter(|k| k.t_ms <= from && k.t_ms > from - BASELINE_MS).collect();
         if window.is_empty() || baseline.len() < 2 {
@@ -248,10 +247,8 @@ fn median_of(ticks: &[&ActivityTick], f: impl Fn(&ActivityTick) -> Option<f32>) 
 
 /// Usual CPU of an app over the baseline. An app missing from a sample was quieter than everything listed.
 fn app_baseline(baseline: &[&ActivityTick], key: &str) -> f32 {
-    let sum: f32 = baseline
-        .iter()
-        .map(|t| t.apps.iter().find(|a| a.name.eq_ignore_ascii_case(key)).map_or(0.0, |a| a.cpu))
-        .sum();
+    let sum: f32 =
+        baseline.iter().map(|t| t.apps.iter().find(|a| a.name.eq_ignore_ascii_case(key)).map_or(0.0, |a| a.cpu)).sum();
     sum / baseline.len() as f32
 }
 
@@ -400,11 +397,29 @@ mod tests {
     fn tracker_turns_cpu_time_into_core_share_and_groups_by_name() {
         let own = HashSet::from([99]);
         let mut t = ActivityTracker::default();
-        let ps0 = [proc(1, "chrome.exe", 0, 0), proc(2, "chrome.exe", 0, 0), proc(5, "cs2.exe", 0, 0), proc(99, "frameculprit.exe", 0, 0)];
-        let a = ActivityInput { t_ms: 0.0, processes: &ps0, total_cpu_pct: Some(10.0), game_pid: Some(5), own: &own, disk_bytes_per_sec: None, net_bytes_total: Some(0) };
+        let ps0 = [
+            proc(1, "chrome.exe", 0, 0),
+            proc(2, "chrome.exe", 0, 0),
+            proc(5, "cs2.exe", 0, 0),
+            proc(99, "frameculprit.exe", 0, 0),
+        ];
+        let a = ActivityInput {
+            t_ms: 0.0,
+            processes: &ps0,
+            total_cpu_pct: Some(10.0),
+            game_pid: Some(5),
+            own: &own,
+            disk_bytes_per_sec: None,
+            net_bytes_total: Some(0),
+        };
         assert!(t.tick(&a).is_none());
         // 250 ms later: chrome used 50 + 25 ms (30% of a core), the game 500 ms (two cores), FrameCulprit 200 ms.
-        let ps1 = [proc(1, "chrome.exe", 50, 0), proc(2, "Chrome.exe", 25, 4), proc(5, "cs2.exe", 500, 1), proc(99, "frameculprit.exe", 200, 0)];
+        let ps1 = [
+            proc(1, "chrome.exe", 50, 0),
+            proc(2, "Chrome.exe", 25, 4),
+            proc(5, "cs2.exe", 500, 1),
+            proc(99, "frameculprit.exe", 200, 0),
+        ];
         let a = ActivityInput { t_ms: 250.0, processes: &ps1, net_bytes_total: Some(1024 * 1024), ..a };
         let k = t.tick(&a).unwrap();
         assert_eq!(k.dt_ms, 250.0);
@@ -422,7 +437,15 @@ mod tests {
         let own = HashSet::new();
         let mut t = ActivityTracker::default();
         let ps0 = [proc(1, "a.exe", 0, 0)];
-        let a = ActivityInput { t_ms: 0.0, processes: &ps0, total_cpu_pct: None, game_pid: None, own: &own, disk_bytes_per_sec: None, net_bytes_total: None };
+        let a = ActivityInput {
+            t_ms: 0.0,
+            processes: &ps0,
+            total_cpu_pct: None,
+            game_pid: None,
+            own: &own,
+            disk_bytes_per_sec: None,
+            net_bytes_total: None,
+        };
         t.tick(&a);
         let ps1 = [proc(1, "a.exe", 0, 0), proc(7, "updater.exe", 40, 0)];
         let k = t.tick(&ActivityInput { t_ms: 250.0, processes: &ps1, ..a }).unwrap();

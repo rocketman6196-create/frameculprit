@@ -3,6 +3,12 @@ import type { Missing } from "../bindings/Missing";
 /** One-line, plain-English explanations shown on hover for every metric. */
 export const EXPLAIN = {
   fps: "Frames per second, averaged over the last few seconds. Higher is smoother.",
+  frameGen:
+    "Frame Generation (DLSS, FSR or XeSS) adds frames between the ones your game renders. They make motion look smoother, but the game doesn't react any faster: that follows the rendered frames. FrameCulprit tells them apart by their timing. If they are spaced as evenly as rendered frames it can't, and shows one number.",
+  hiddenFrames: "The game sent these frames to Windows, but another frame replaced them before your screen showed them. They aren't counted in the FPS.",
+  dlss: "Nothing can tell what your FPS would be without DLSS while DLSS is on, so each mode is measured on its own: 5 seconds to get back to the game, then 30 seconds of its frames. FrameCulprit doesn't change the game's settings and can't see which mode is set.",
+  dlssShown: "Average frames your screen got each second, generated ones included.",
+  dlssGain: "FPS on screen compared with the row without DLSS.",
   fpsCap: "A frame-rate limit (in-game, driver, RTSS or V-Sync), detected when frame times sit on one value while the GPU has time to spare.",
   low1: "1% low: the frame rate of your slowest 1% of frames. Shows how bad the dips feel.",
   low01: "0.1% low: your rarest, worst hitches. Far below the average means you'll notice stutter.",

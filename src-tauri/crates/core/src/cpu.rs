@@ -40,11 +40,7 @@ pub fn load(prev: &[CoreTimes], cur: &[CoreTimes]) -> Option<CpuLoad> {
 /// Effective clock: base frequency scaled by "% Processor Performance", which exceeds 100 when boosting.
 /// This is how Task Manager computes "Speed".
 pub fn effective_clock_mhz(base_mhz: f64, performance_pct: f64) -> Option<f32> {
-    if base_mhz > 0.0 && performance_pct > 0.0 {
-        Some((base_mhz * performance_pct / 100.0) as f32)
-    } else {
-        None
-    }
+    if base_mhz > 0.0 && performance_pct > 0.0 { Some((base_mhz * performance_pct / 100.0) as f32) } else { None }
 }
 
 #[cfg(test)]

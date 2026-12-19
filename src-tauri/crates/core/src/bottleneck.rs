@@ -448,20 +448,22 @@ fn ready(kind: VerdictKind, headline: String, status: Status, confidence: Confid
     }
 }
 
-fn throttling_verdict(
-    w: &Window,
-    gpu_hot: f32,
-    cpu_hot: f32,
-    gpu_drop: Option<f32>,
-    cpu_drop: Option<f32>,
-) -> Verdict {
+fn throttling_verdict(w: &Window, gpu_hot: f32, cpu_hot: f32, gpu_drop: Option<f32>, cpu_drop: Option<f32>) -> Verdict {
     let l = w.latest();
     // Which part: the one at its throttle point, else the one whose clock dropped.
     let gpu = gpu_hot >= HOT_SHARE || (cpu_hot < HOT_SHARE && gpu_drop.is_some_and(|d| d > CLOCK_DROP));
     let (part, temp, limit, warm_margin, hot_share, drop, measured_limit) = if gpu {
         ("GPU", w.max(|s| s.gpu_temp), l.gpu_throttle_c, GPU_WARM_MARGIN, gpu_hot, gpu_drop, false)
     } else {
-        ("CPU", w.max(|s| s.cpu_temp), Some(l.cpu_throttle_c), CPU_WARM_MARGIN, cpu_hot, cpu_drop, l.cpu_throttle_measured)
+        (
+            "CPU",
+            w.max(|s| s.cpu_temp),
+            Some(l.cpu_throttle_c),
+            CPU_WARM_MARGIN,
+            cpu_hot,
+            cpu_drop,
+            l.cpu_throttle_measured,
+        )
     };
     let drop = drop.filter(|d| *d > 0.0);
     let at_limit = hot_share >= HOT_SHARE;
@@ -584,11 +586,7 @@ fn ram_verdict(w: &Window, share: f32) -> Verdict {
         l.ram_used_pct
     );
     v.suggestion = Some(match &l.top_app {
-        Some(app) => format!(
-            "Close {} (using {}) or other apps you don't need while playing.",
-            app.name,
-            gb(app.mb)
-        ),
+        Some(app) => format!("Close {} (using {}) or other apps you don't need while playing.", app.name, gb(app.mb)),
         None => "Close apps you don't need while playing.".into(),
     });
     let n = (share * w.n() as f32).round() as usize;
@@ -614,7 +612,8 @@ fn ram_verdict(w: &Window, share: f32) -> Verdict {
 
 fn capped_verdict(w: &Window, n: usize) -> Verdict {
     let l = w.latest();
-    let mut v = ready(VerdictKind::Capped, "FPS-capped · fine".into(), Status::Normal, from_share(n as f32 / w.n() as f32));
+    let mut v =
+        ready(VerdictKind::Capped, "FPS-capped · fine".into(), Status::Normal, from_share(n as f32 / w.n() as f32));
     let cap = l.cap_fps.or(w.median(|s| s.cap_fps)).unwrap_or(0.0);
     let gpu = w.mean(|s| s.gpu_load);
     let core = w.mean(|s| s.cpu_max_core);
@@ -628,7 +627,12 @@ fn capped_verdict(w: &Window, n: usize) -> Verdict {
         "Nothing to change. If your monitor refreshes faster than {cap:.0} Hz and you want more FPS, raise the cap."
     ));
     v.evidence = vec![
-        ev("FPS vs cap", format!("{:.0} of {cap:.0}", w.mean(|s| s.avg_fps).unwrap_or(0.0)), "within 3% of the cap", true),
+        ev(
+            "FPS vs cap",
+            format!("{:.0} of {cap:.0}", w.mean(|s| s.avg_fps).unwrap_or(0.0)),
+            "within 3% of the cap",
+            true,
+        ),
         ev("GPU load", pct(gpu), "< 90%", gpu.is_some_and(|g| g < CAPPED_MAX_GPU)),
         ev("Busiest CPU core", pct(core), "< 95%", core.is_none_or(|c| c < CAPPED_MAX_CORE)),
         held(n, w.n()),
@@ -679,7 +683,12 @@ fn cpu_verdict(w: &Window, n: usize, frames: bool) -> Verdict {
     ));
     v.evidence = vec![
         ev("GPU load", pct(gpu), "< 85%", gpu.is_some_and(|g| g < CPU_BOUND_MAX_GPU)),
-        ev("FPS vs cap", cap.map_or("No cap".into(), |c| format!("{:.0} of {c:.0}", fps.unwrap_or(0.0))), "below the cap", true),
+        ev(
+            "FPS vs cap",
+            cap.map_or("No cap".into(), |c| format!("{:.0} of {c:.0}", fps.unwrap_or(0.0))),
+            "below the cap",
+            true,
+        ),
         ev("Busiest CPU core", pct(core), "≥ 90%", core.is_some_and(|c| c >= CPU_THREAD_MAXED)),
         ev("CPU busy per frame", pct(cpu_busy), "≥ 90% (PresentMon)", cpu_busy.is_some_and(|c| c >= BUSY_MAXED)),
         held(n, w.n()),
@@ -780,7 +789,13 @@ mod tests {
     }
 
     fn cpu_bound() -> EngineInput {
-        EngineInput { gpu_load: Some(60.0), gpu_busy_pct: Some(55.0), cpu_max_core: Some(97.0), cpu_busy_pct: Some(95.0), ..gpu_bound() }
+        EngineInput {
+            gpu_load: Some(60.0),
+            gpu_busy_pct: Some(55.0),
+            cpu_max_core: Some(97.0),
+            cpu_busy_pct: Some(95.0),
+            ..gpu_bound()
+        }
     }
 
     fn run(engine: &mut Engine, s: &EngineInput, n: usize) -> Verdict {
@@ -867,7 +882,11 @@ mod tests {
     fn rule_gpu_bound_with_stutters_names_their_causes() {
         let v = fixture!("gpu_bound_stuttering");
         assert_eq!(v.headline, "GPU-bound · stuttering");
-        assert!(v.also.iter().any(|a| a == "4 stutters in the last 60 s: 3 disk I/O (steam.exe), 1 unknown."), "{:?}", v.also);
+        assert!(
+            v.also.iter().any(|a| a == "4 stutters in the last 60 s: 3 disk I/O (steam.exe), 1 unknown."),
+            "{:?}",
+            v.also
+        );
     }
 
     #[test]
@@ -938,7 +957,10 @@ mod tests {
         let v = fixture!("ram_pressure");
         assert_eq!(v.kind, Some(VerdictKind::RamPressure));
         assert_eq!(v.confidence, Some(Confidence::High), "paging confirms it");
-        assert_eq!(v.suggestion.unwrap(), "Close chrome.exe (using 3.1 GB) or other apps you don't need while playing.");
+        assert_eq!(
+            v.suggestion.unwrap(),
+            "Close chrome.exe (using 3.1 GB) or other apps you don't need while playing."
+        );
     }
 
     #[test]

@@ -2,8 +2,10 @@ mod activity;
 mod appctl;
 mod clips;
 mod collector;
+mod commands;
 mod dashboard;
 mod diag;
+mod dlss;
 mod gamesession;
 mod limiter;
 mod logging;
@@ -24,25 +26,21 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use frameculprit_core::hotkey;
-use frameculprit_core::links::Link;
-use frameculprit_core::model::{CloseMode, CloseOutcome, PowerPlan, Snapshot};
-use frameculprit_core::profile::Profile;
-use frameculprit_core::session::{SessionReport, SessionReportView};
-use frameculprit_core::setup::{SettingsPage, SetupReport};
-use frameculprit_core::store::Store;
+use frameculprit_core::model::Snapshot;
 use frameculprit_core::settings::Settings;
+use frameculprit_core::store::Store;
 use tauri::window::Color;
-use tauri::{AppHandle, Emitter, Manager, Runtime, State, Theme, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, Runtime, Theme, WebviewUrl, WebviewWindowBuilder};
 
 use activity::ActivitySampler;
 use appctl::AppControl;
 use gamesession::GameSessions;
 use overlay::Overlay;
-use win::hotkey::HotkeyListener;
 use ping::Pinger;
 use presentmon::FrameCapture;
 use sidecar::Sidecar;
 use updater::Updater;
+use win::hotkey::HotkeyListener;
 
 pub struct AppState {
     pub settings: Mutex<Settings>,
@@ -61,6 +59,8 @@ pub struct AppState {
     pub clip_save_hotkey: HotkeyListener,
     pub clip_record_hotkey: HotkeyListener,
     pub sessions: GameSessions,
+    /// FPS without DLSS, with it, and with Frame Generation.
+    pub dlss: dlss::DlssComparison,
     /// Fan curves and graphics card tuning.
     pub tuning: tuning::Tuning,
     pub updater: Updater,
@@ -68,392 +68,6 @@ pub struct AppState {
     /// Things that went wrong before the window could show them (settings that couldn't be read, history that
     /// couldn't be opened). The dashboard collects them once it has loaded.
     pub notices: Mutex<Vec<String>>,
-}
-
-#[tauri::command]
-fn get_snapshot(state: State<'_, Arc<AppState>>) -> Option<Snapshot> {
-    collector::latest(&state)
-}
-
-#[tauri::command]
-fn get_settings(state: State<'_, Arc<AppState>>) -> Settings {
-    state.settings.lock().map(|s| s.clone()).unwrap_or_default()
-}
-
-/// Saves the settings the UI edited. Off the main thread: turning the kernel driver on or off restarts the sensor
-/// helper, which can take a few seconds.
-#[tauri::command]
-async fn set_settings(app: AppHandle, settings: Settings) -> Result<Settings, String> {
-    tauri::async_runtime::spawn_blocking(move || apply_settings(&app, settings)).await.map_err(|e| e.to_string())?
-}
-
-fn apply_settings(app: &AppHandle, incoming: Settings) -> Result<Settings, String> {
-    let state = app.state::<Arc<AppState>>();
-    let incoming = incoming.sanitized();
-    let was_on = state.settings.lock().map(|s| s.start_with_windows).unwrap_or(false);
-    if incoming.start_with_windows != was_on {
-        win::autostart::set(incoming.start_with_windows, true)?;
-    }
-    let settings = settings_store::update(app, &state, |current| {
-        // Tuning settings change through the tuning commands only (and by themselves, after a crash or a driver
-        // reset), so the UI's copy, which may be older, never overwrites them.
-        let tuning = std::mem::take(&mut current.tuning);
-        *current = incoming;
-        current.tuning = tuning;
-    })?;
-    state.sidecar.set_no_driver(settings.disable_driver);
-    state.hotkey.set(hotkey::parse(&settings.overlay.hotkey).ok());
-    state.clip_save_hotkey.set(hotkey::parse(&settings.clips.save_hotkey).ok());
-    state.clip_record_hotkey.set(hotkey::parse(&settings.clips.record_hotkey).ok());
-    // The overlay window reads the preset and temperature unit from here.
-    let _ = app.emit("settings", &settings);
-    Ok(settings)
-}
-
-/// What went wrong before the window was there to show it. Each notice is handed over once.
-#[tauri::command]
-fn take_notices(state: State<'_, Arc<AppState>>) -> Vec<String> {
-    state.notices.lock().map(|mut n| std::mem::take(&mut *n)).unwrap_or_default()
-}
-
-/// The window's own errors (a command that failed, a page that crashed), so they reach the log file that a bug
-/// report includes.
-#[tauri::command]
-fn log_ui_error(message: String) {
-    let text: String = message.chars().take(2000).collect();
-    log::error!("window: {text}");
-}
-
-/// Adds the user to "Performance Log Users" (one UAC prompt) so frame capture works without admin after the
-/// next sign-in. Runs off the main thread because it waits for the prompt.
-#[tauri::command]
-async fn allow_frame_capture(app: AppHandle) -> Result<Settings, String> {
-    tauri::async_runtime::spawn_blocking(win::perf_log_users::request_membership)
-        .await
-        .map_err(|e| e.to_string())??;
-    let state = app.state::<Arc<AppState>>();
-    settings_store::update(&app, &state, |s| s.perf_log_users_requested = true)
-}
-
-/// Closes background apps the user confirmed. Waits while they shut down, so it runs off the main thread.
-#[tauri::command]
-async fn close_apps(app: AppHandle, keys: Vec<String>, mode: CloseMode) -> Result<Vec<CloseOutcome>, String> {
-    tauri::async_runtime::spawn_blocking(move || app.state::<Arc<AppState>>().apps.close(&keys, mode))
-        .await
-        .map_err(|e| e.to_string())
-}
-
-/// Reopens apps closed "until the game ends" right away.
-#[tauri::command]
-async fn reopen_closed_apps(app: AppHandle) -> Result<Vec<CloseOutcome>, String> {
-    tauri::async_runtime::spawn_blocking(move || app.state::<Arc<AppState>>().apps.reopen_all())
-        .await
-        .map_err(|e| e.to_string())
-}
-
-/// The overlay page reports its content height. Async so it never runs on the main thread, which the overlay
-/// manager may be waiting on while it creates the window.
-#[tauri::command]
-async fn overlay_resize(state: State<'_, Arc<AppState>>, height: f64) -> Result<(), String> {
-    state.overlay.set_height(height);
-    Ok(())
-}
-
-#[tauri::command]
-async fn list_sessions(state: State<'_, Arc<AppState>>, game_exe: Option<String>, limit: Option<u32>) -> Result<Vec<SessionReport>, String> {
-    let store = state.sessions.store.lock().map_err(|e| e.to_string())?;
-    let store = store.as_ref().ok_or("Session history isn't available (the database couldn't be opened).")?;
-    store.sessions(game_exe.as_deref(), limit.unwrap_or(200)).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-async fn session_report(state: State<'_, Arc<AppState>>, id: i64) -> Result<Option<SessionReportView>, String> {
-    let store = state.sessions.store.lock().map_err(|e| e.to_string())?;
-    let store = store.as_ref().ok_or("Session history isn't available.")?;
-    let Some(report) = store.session(id).map_err(|e| e.to_string())? else { return Ok(None) };
-    let previous = store.previous(&report).map_err(|e| e.to_string())?;
-    Ok(Some(SessionReportView::new(report, previous)))
-}
-
-#[tauri::command]
-async fn delete_session(state: State<'_, Arc<AppState>>, id: i64) -> Result<(), String> {
-    let store = state.sessions.store.lock().map_err(|e| e.to_string())?;
-    store.as_ref().ok_or("Session history isn't available.")?.delete_session(id).map_err(|e| e.to_string())
-}
-
-/// Report `a` with `b` alongside, for A/B: any two reports.
-#[tauri::command]
-async fn compare_reports(state: State<'_, Arc<AppState>>, a: i64, b: i64) -> Result<Option<SessionReportView>, String> {
-    let store = state.sessions.store.lock().map_err(|e| e.to_string())?;
-    let store = store.as_ref().ok_or("Session history isn't available.")?;
-    let (Some(a), Some(b)) = (store.session(a).map_err(|e| e.to_string())?, store.session(b).map_err(|e| e.to_string())?) else {
-        return Ok(None);
-    };
-    Ok(Some(SessionReportView::new(a, Some(b))))
-}
-
-/// Saves the last seconds of the game (instant replay). Returns the file.
-#[tauri::command]
-async fn save_replay(app: AppHandle) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || app.state::<Arc<AppState>>().clips.save_replay()).await.map_err(|e| e.to_string())?
-}
-
-/// Starts recording the game, or stops the recording in progress.
-#[tauri::command]
-async fn toggle_recording(app: AppHandle) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<Arc<AppState>>();
-        let game = collector::latest(&state).and_then(|s| s.game);
-        let cfg = state.settings.lock().map(|s| s.clips.clone()).unwrap_or_default();
-        state.clips.toggle_record(game.as_ref(), &cfg)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-fn dismiss_clip(state: State<'_, Arc<AppState>>) {
-    state.clips.dismiss();
-}
-
-/// Shows the newest clip in Explorer, or opens the clips folder when there isn't one.
-/// Lets the user choose where clips are saved, with Windows' folder dialog. `None` when they cancelled. The
-/// window saves the answer with the rest of the settings.
-#[tauri::command]
-async fn pick_clips_folder(app: AppHandle) -> Result<Option<String>, String> {
-    let state = app.state::<Arc<AppState>>();
-    let current = state.settings.lock().ok().and_then(|s| s.clips.folder.clone()).map(std::path::PathBuf::from);
-    let start = current.filter(|dir| dir.is_dir()).or_else(|| win::folders::videos().ok());
-    let owner = app.get_webview_window(dashboard::LABEL).and_then(|w| w.hwnd().ok()).map(|h| h.0 as isize);
-    let picked =
-        tauri::async_runtime::spawn_blocking(move || win::folders::pick(owner, "Where should FrameCulprit save clips?", start.as_deref()))
-            .await
-            .map_err(|e| e.to_string())??;
-    Ok(picked.map(|p| p.to_string_lossy().into_owned()))
-}
-
-#[tauri::command]
-async fn reveal_clips(app: AppHandle) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<Arc<AppState>>();
-        match state.clips.last_saved() {
-            Some(p) if std::path::Path::new(&p).exists() => win::folders::reveal(&p),
-            _ => {
-                let folder = state.settings.lock().ok().and_then(|s| s.clips.folder.clone());
-                let dir = match folder {
-                    Some(f) => std::path::PathBuf::from(f),
-                    None => win::folders::videos()?,
-                };
-                // The folder is text the user typed. Only an existing folder is handed to the shell, which would
-                // otherwise run whatever that text names.
-                if !dir.is_dir() {
-                    return Err(format!("The clips folder ({}) doesn't exist.", dir.display()));
-                }
-                win::shell_launch::launch(&dir.to_string_lossy(), "")
-            }
-        }
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-/// Shows one of a report's CSV files in Explorer. Takes the report and an index, never a path from the UI.
-#[tauri::command]
-async fn reveal_report_file(state: State<'_, Arc<AppState>>, id: i64, index: usize) -> Result<(), String> {
-    let path = {
-        let store = state.sessions.store.lock().map_err(|e| e.to_string())?;
-        let store = store.as_ref().ok_or("Session history isn't available.")?;
-        let report = store.session(id).map_err(|e| e.to_string())?.ok_or("That report was deleted.")?;
-        report.files.get(index).cloned().ok_or("That file isn't part of the report.")?
-    };
-    if !std::path::Path::new(&path).exists() {
-        return Err("The file was moved or deleted.".into());
-    }
-    tauri::async_runtime::spawn_blocking(move || win::folders::reveal(&path)).await.map_err(|e| e.to_string())?
-}
-
-/// Saves a share image the UI drew (PNG bytes) to Pictures\FrameCulprit and shows it in Explorer.
-#[tauri::command]
-async fn save_share_card(png: Vec<u8>, name: String) -> Result<String, String> {
-    if png.len() < 8 || png[..8] != [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A] || png.len() > 20_000_000 {
-        return Err("That isn't a PNG image.".into());
-    }
-    tauri::async_runtime::spawn_blocking(move || {
-        let stem = frameculprit_core::csv::file_stem(&name, &frameculprit_core::diagnostics::file_timestamp(
-            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()),
-        ), "FrameCulprit");
-        let path = win::folders::pictures()?.join(format!("{stem}.png"));
-        std::fs::write(&path, png).map_err(|e| e.to_string())?;
-        let shown = path.to_string_lossy().into_owned();
-        let _ = win::folders::reveal(&shown);
-        Ok(shown)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-/// Tries new tuning settings; they're undone after 15 s unless kept.
-#[tauri::command]
-fn tuning_apply(
-    state: State<'_, Arc<AppState>>,
-    gpu: frameculprit_core::tuning::GpuTune,
-    fans_on: bool,
-    set: frameculprit_core::tuning::FanSet,
-) -> Result<(), String> {
-    state.tuning.apply(gpu, fans_on, set)
-}
-
-#[tauri::command]
-fn tuning_keep(app: AppHandle, state: State<'_, Arc<AppState>>) -> Result<Settings, String> {
-    state.tuning.keep(&app, &state)
-}
-
-#[tauri::command]
-fn tuning_revert(state: State<'_, Arc<AppState>>) {
-    state.tuning.revert();
-}
-
-#[tauri::command]
-fn tuning_reset(app: AppHandle, state: State<'_, Arc<AppState>>) -> Result<Settings, String> {
-    state.tuning.reset(&app, &state)
-}
-
-/// Off the main thread: turning tuning on or off restarts the sensor helper, which can take a few seconds.
-#[tauri::command]
-async fn tuning_options(app: AppHandle, enabled: bool, apply_at_start: bool) -> Result<Settings, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<Arc<AppState>>();
-        state.tuning.set_options(&app, &state, enabled, apply_at_start)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-fn tuning_delete_set(app: AppHandle, state: State<'_, Arc<AppState>>, name: String) -> Result<Settings, String> {
-    state.tuning.delete_set(&app, &state, &name)
-}
-
-#[tauri::command]
-fn tuning_dismiss_notice(state: State<'_, Arc<AppState>>) {
-    state.tuning.dismiss_notice();
-}
-
-/// Whether this game can have a driver FPS cap (NVIDIA), and the cap the driver applies now.
-#[tauri::command]
-async fn driver_cap_status(state: State<'_, Arc<AppState>>, exe: String) -> Result<frameculprit_core::limiter::DriverCapStatus, String> {
-    let vendor = collector::latest(&state).and_then(|s| s.gpu.map(|g| g.vendor));
-    tauri::async_runtime::spawn_blocking(move || limiter::status(&exe, vendor.as_deref())).await.map_err(|e| e.to_string())
-}
-
-/// Writes (or removes, with `None`) the game's FPS cap in the NVIDIA driver. May show one UAC prompt.
-#[tauri::command]
-async fn set_driver_cap(exe: String, fps: Option<u32>) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || limiter::set(&exe, fps)).await.map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-async fn get_profiles(state: State<'_, Arc<AppState>>) -> Result<Vec<Profile>, String> {
-    Ok(state.sessions.profiles())
-}
-
-/// Saves a profile. It takes effect the next time that game starts.
-#[tauri::command]
-async fn save_profile(state: State<'_, Arc<AppState>>, profile: Profile) -> Result<Profile, String> {
-    let store = state.sessions.store.lock().map_err(|e| e.to_string())?;
-    store.as_ref().ok_or("Profiles aren't available (the database couldn't be opened).")?.save_profile(&profile).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-async fn list_power_plans() -> Result<Vec<PowerPlan>, String> {
-    Ok(win::power::list())
-}
-
-/// The PC check. Read-only; about 50 ms, so off the main thread.
-#[tauri::command]
-async fn run_setup_check() -> Result<SetupReport, String> {
-    tauri::async_runtime::spawn_blocking(setup::run).await.map_err(|e| e.to_string())
-}
-
-/// Opens the Windows Settings page a check names.
-#[tauri::command]
-async fn open_settings_page(page: SettingsPage) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || setup::open(page)).await.map_err(|e| e.to_string())?
-}
-
-/// Process names of the apps running now, to suggest in the profile editor.
-#[tauri::command]
-fn running_apps(state: State<'_, Arc<AppState>>) -> Vec<String> {
-    state.apps.running_names()
-}
-
-/// Looks for a new version now (Settings → About). The result arrives with the next snapshot.
-#[tauri::command]
-async fn check_for_updates(app: AppHandle) -> Result<(), String> {
-    updater::check(&app).await;
-    Ok(())
-}
-
-/// Installs the downloaded update: FrameCulprit closes, the installer runs and starts the new version.
-#[tauri::command]
-async fn install_update(app: AppHandle) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<Arc<AppState>>();
-        let game_running = collector::latest(&state).is_some_and(|s| s.game.is_some());
-        updater::install(&state, game_running)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-/// Text for a bug report: versions, hardware, permissions and the last crash, without the user's name.
-#[tauri::command]
-async fn diagnostics(app: AppHandle) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || diag::collect(&app.state::<Arc<AppState>>())).await.map_err(|e| e.to_string())
-}
-
-/// Opens one of FrameCulprit's own web pages in the browser.
-#[tauri::command]
-async fn open_link(link: Link) -> Result<(), String> {
-    let url = link.url().ok_or("That page doesn't exist yet.")?;
-    tauri::async_runtime::spawn_blocking(move || win::shell_launch::launch(&url, "")).await.map_err(|e| e.to_string())?
-}
-
-/// The links that lead somewhere, so the UI can leave out a button for a page that doesn't exist yet.
-#[tauri::command]
-fn available_links() -> Vec<Link> {
-    Link::ALL.into_iter().filter(|l| l.url().is_some()).collect()
-}
-
-#[tauri::command]
-async fn open_logs_folder() -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(logging::open_dir).await.map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-fn relaunch_as_admin(app: AppHandle, state: State<'_, Arc<AppState>>) -> Result<(), String> {
-    let elevated = win::elevation::relaunch_as_admin()?;
-
-    // `tauri dev` stops the dev server as soon as this process exits, which would leave the elevated copy
-    // with nothing to load. In debug builds, hand over and stay alive (hidden) until the elevated copy exits.
-    if let (true, Some(elevated)) = (cfg!(debug_assertions), elevated) {
-        win::instance::release();
-        state.sidecar.stop();
-        state.capture.stop();
-        state.activity.stop();
-        state.ping.stop();
-        if let Some(window) = app.get_webview_window("main") {
-            let _ = window.hide();
-        }
-        std::thread::spawn(move || {
-            elevated.wait();
-            app.exit(0);
-        });
-        return Ok(());
-    }
-
-    app.exit(0);
-    Ok(())
 }
 
 const TITLE: &str = "FrameCulprit";
@@ -518,9 +132,8 @@ fn create_main_window(app: &tauri::App, minimized: bool) -> tauri::Result<()> {
 pub(crate) fn shutdown(app: &AppHandle) {
     let Some(state) = app.try_state::<Arc<AppState>>() else { return };
     log::info!("shutting down");
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0.0, |d| d.as_secs_f64() * 1000.0);
+    let now =
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0);
     state.sessions.end(state.capture.take_session(), now);
     state.tuning.shutdown(app, &state);
     state.clips.shutdown();
@@ -601,6 +214,7 @@ pub fn run() {
                     listener
                 },
                 alerts: Mutex::default(),
+                dlss: Default::default(),
                 widget: Default::default(),
                 // This folder is emptied at every start, so the fallback is a folder of FrameCulprit's own too, never a
                 // "replay" folder that happens to be in the temporary directory.
@@ -698,48 +312,55 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            get_snapshot,
-            get_settings,
-            set_settings,
-            take_notices,
-            log_ui_error,
-            relaunch_as_admin,
-            allow_frame_capture,
-            close_apps,
-            reopen_closed_apps,
-            overlay_resize,
-            list_sessions,
-            session_report,
-            delete_session,
-            get_profiles,
-            save_profile,
-            list_power_plans,
-            running_apps,
-            run_setup_check,
-            open_settings_page,
-            check_for_updates,
-            install_update,
-            diagnostics,
-            open_link,
-            available_links,
-            open_logs_folder,
-            compare_reports,
-            reveal_report_file,
-            save_share_card,
-            driver_cap_status,
-            set_driver_cap,
-            save_replay,
-            toggle_recording,
-            dismiss_clip,
-            reveal_clips,
-            pick_clips_folder,
-            tuning_apply,
-            tuning_keep,
-            tuning_revert,
-            tuning_reset,
-            tuning_options,
-            tuning_delete_set,
-            tuning_dismiss_notice
+            commands::app::get_snapshot,
+            commands::app::get_settings,
+            commands::app::set_settings,
+            commands::app::take_notices,
+            commands::app::log_ui_error,
+            commands::app::allow_frame_capture,
+            commands::app::relaunch_as_admin,
+            commands::app::overlay_resize,
+            commands::app::check_for_updates,
+            commands::app::install_update,
+            commands::app::diagnostics,
+            commands::app::open_link,
+            commands::app::available_links,
+            commands::app::open_logs_folder,
+            commands::apps::close_apps,
+            commands::apps::reopen_closed_apps,
+            commands::apps::running_apps,
+            commands::history::list_sessions,
+            commands::history::session_report,
+            commands::history::delete_session,
+            commands::history::compare_reports,
+            commands::history::reveal_report_file,
+            commands::history::save_share_card,
+            commands::history::get_profiles,
+            commands::history::save_profile,
+            commands::history::list_power_plans,
+            commands::recording::save_replay,
+            commands::recording::toggle_recording,
+            commands::recording::dismiss_clip,
+            commands::recording::pick_clips_folder,
+            commands::recording::reveal_clips,
+            commands::recording::list_recordings,
+            commands::recording::open_recording,
+            commands::recording::reveal_recording,
+            commands::recording::delete_recording,
+            commands::dlss::dlss_measure,
+            commands::dlss::dlss_cancel,
+            commands::dlss::dlss_clear,
+            commands::tuning::tuning_apply,
+            commands::tuning::tuning_keep,
+            commands::tuning::tuning_revert,
+            commands::tuning::tuning_reset,
+            commands::tuning::tuning_options,
+            commands::tuning::tuning_delete_set,
+            commands::tuning::tuning_dismiss_notice,
+            commands::tuning::driver_cap_status,
+            commands::tuning::set_driver_cap,
+            commands::check::run_setup_check,
+            commands::check::open_settings_page
         ])
         .build(tauri::generate_context!())
         .expect("error while building FrameCulprit")

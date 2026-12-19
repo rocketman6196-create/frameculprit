@@ -3,7 +3,6 @@
 //! PresentMon reads the OS's ETW graphics events; it never touches the game process. It needs admin rights or
 //! membership in "Performance Log Users", and says so on stderr when it has neither.
 
-use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
@@ -12,11 +11,14 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use frameculprit_core::activity::{self, Resolution};
-use frameculprit_core::frames::{self, Frame, FrameWindow, WINDOW_MS};
-use frameculprit_core::model::{CaptureState, CauseCount, FrameBatch, FramesView, StutterCause, StutterMark};
-use frameculprit_core::session::{FrameHistogram, add_causes};
+use frameculprit_core::activity::Resolution;
+use frameculprit_core::dlss::{DlssMeasuring, DlssMode, DlssResult, Measurer};
+use frameculprit_core::framegen::FrameSplitter;
+use frameculprit_core::frames::{self, CaptureClock, Frame, FrameWindow, WINDOW_MS};
+use frameculprit_core::model::{CaptureState, CauseCount, FrameBatch, FramesView, StutterMark};
 use frameculprit_core::presentmon::{CsvSchema, PresentMonError, classify_stderr};
+use frameculprit_core::session::{FrameHistogram, add_causes};
+use frameculprit_core::stutter_match::{StutterMatcher, qpc_offset};
 
 use crate::win::{etw, job, qpc};
 
@@ -28,16 +30,6 @@ const DETACHED_PROCESS: u32 = 0x0000_0008;
 const PAUSED_AFTER: Duration = Duration::from_secs(3);
 /// Upper bound on frames waiting for the UI, in case nobody drains them.
 const MAX_PENDING: usize = 30_000;
-/// A stutter whose cause can't be matched within this long is sent without one.
-const MATCH_TIMEOUT_MS: f64 = 5_000.0;
-/// Merged spikes (see `frames`) closer than this update the stutter still waiting for its cause.
-const MERGE_MS: f64 = 100.0;
-
-/// A stutter waiting for activity samples from after it, so its cause can be matched.
-struct Unmatched {
-    mark: StutterMark,
-    qpc_ms: f64,
-}
 
 struct Shared {
     target: Option<u32>,
@@ -46,12 +38,16 @@ struct Shared {
     state: CaptureState,
     message: Option<String>,
     window: FrameWindow,
+    clock: CaptureClock,
+    /// Puts generated frames together with the rendered ones they belong to, before anything counts them.
+    splitter: FrameSplitter,
+    /// The DLSS comparison's measurement in progress.
+    measurer: Measurer,
     capture_id: u32,
     pending_frames: Vec<(f64, f32)>,
     pending_stutters: Vec<StutterMark>,
-    unmatched: Vec<Unmatched>,
-    /// Matched causes in the capture timebase, for the 60-second summary.
-    causes: VecDeque<(f64, StutterCause)>,
+    /// Stutters waiting for their cause, and the causes matched in the last 60 seconds.
+    matcher: StutterMatcher,
     /// QPC ms minus capture ms. Exact when PresentMon writes QPC times; otherwise estimated from arrival times.
     qpc_offset: Option<f64>,
     last_frame: Option<Instant>,
@@ -63,7 +59,10 @@ struct Shared {
 /// Every frame and stutter of one game session.
 #[derive(Default)]
 pub struct SessionFrames {
+    /// Frames the game rendered.
     pub frames: FrameHistogram,
+    /// Frames on the screen that Frame Generation added to them.
+    pub generated: u64,
     pub stutters: u32,
     pub causes: Vec<CauseCount>,
 }
@@ -82,11 +81,13 @@ impl FrameCapture {
                 state: CaptureState::NoGame,
                 message: None,
                 window: FrameWindow::default(),
+                clock: CaptureClock::default(),
+                splitter: FrameSplitter::default(),
+                measurer: Measurer::default(),
                 capture_id: 0,
                 pending_frames: Vec::new(),
                 pending_stutters: Vec::new(),
-                unmatched: Vec::new(),
-                causes: VecDeque::new(),
+                matcher: StutterMatcher::default(),
                 qpc_offset: None,
                 last_frame: None,
                 stopped: false,
@@ -165,8 +166,33 @@ impl FrameCapture {
         let mode = s.window.present_mode();
         let stats = s.window.stats();
         let since = s.window.latest_t().unwrap_or(0.0) - WINDOW_MS;
-        let causes = activity::summarize(s.causes.iter().filter(|(t, _)| *t >= since).map(|(_, c)| c));
+        let causes = s.matcher.summary(since);
         frames::view(state, message, stats, mode, causes)
+    }
+
+    /// Starts measuring one mode of the DLSS comparison, after its countdown.
+    pub fn measure(&self, mode: DlssMode) -> Result<(), String> {
+        let mut s = self.shared.0.lock().map_err(|e| e.to_string())?;
+        if s.target.is_none() {
+            return Err("Start the game first: FrameCulprit measures its frames while you play.".into());
+        }
+        if matches!(s.state, CaptureState::NeedsPermission | CaptureState::Unavailable) {
+            return Err(s.message.clone().unwrap_or_else(|| "Frame timing isn't available.".into()));
+        }
+        s.measurer.start(mode, now_ms());
+        Ok(())
+    }
+
+    pub fn cancel_measure(&self) -> bool {
+        self.shared.0.lock().is_ok_and(|mut s| s.measurer.cancel())
+    }
+
+    /// How far a measurement is, and what came of it once its time is up.
+    pub fn tick_measure(&self) -> (Option<DlssMeasuring>, Option<Result<DlssResult, String>>) {
+        let Ok(mut s) = self.shared.0.lock() else { return (None, None) };
+        let now = now_ms();
+        let done = s.measurer.finish(now);
+        (s.measurer.status(now), done)
     }
 
     /// Everything captured for the current game so far, leaving an empty session behind. Call before changing
@@ -180,28 +206,15 @@ impl FrameCapture {
     pub fn take_batch(&self, explain: impl Fn(f64) -> Resolution) -> Option<FrameBatch> {
         let (lock, _) = &*self.shared;
         let mut s = lock.lock().ok()?;
-        let now = qpc::now_ms();
-        let mut still = Vec::new();
-        for u in std::mem::take(&mut s.unmatched) {
-            let cause = match explain(u.qpc_ms) {
-                Resolution::Pending if now - u.qpc_ms < MATCH_TIMEOUT_MS => {
-                    still.push(u);
-                    continue;
-                }
-                Resolution::Cause(c) => Some(c),
-                Resolution::Pending | Resolution::NoData => None,
-            };
-            if let Some(c) = &cause {
-                s.causes.push_back((u.mark.t_ms, c.clone()));
+        let s = &mut *s;
+        for mark in s.matcher.resolve(qpc::now_ms(), explain) {
+            if let Some(c) = &mark.cause {
                 add_causes(&mut s.session.causes, &[CauseCount { kind: c.kind, process: c.process.clone(), count: 1 }]);
             }
-            s.pending_stutters.push(StutterMark { cause, ..u.mark });
+            s.pending_stutters.push(mark);
         }
-        s.unmatched = still;
         let since = s.window.latest_t().unwrap_or(0.0) - WINDOW_MS;
-        while s.causes.front().is_some_and(|(t, _)| *t < since) {
-            s.causes.pop_front();
-        }
+        s.matcher.prune(since);
 
         if s.pending_frames.is_empty() && s.pending_stutters.is_empty() {
             return None;
@@ -214,12 +227,17 @@ impl FrameCapture {
     }
 
     fn kill_child(&self) {
-        if let Ok(mut guard) = self.child.lock() {
-            if let Some(c) = guard.as_mut() {
-                let _ = c.kill();
-            }
+        if let Ok(mut guard) = self.child.lock()
+            && let Some(c) = guard.as_mut()
+        {
+            let _ = c.kill();
         }
     }
+}
+
+/// Unix time in milliseconds.
+fn now_ms() -> f64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0)
 }
 
 fn exe_path() -> Option<PathBuf> {
@@ -261,7 +279,12 @@ fn supervise(shared: Arc<(Mutex<Shared>, Condvar)>, child_slot: Arc<Mutex<Option
         };
 
         let Some(path) = exe_path().filter(|p| p.exists()) else {
-            set(&shared, generation, CaptureState::Unavailable, Some("PresentMon (presentmon.exe) is missing. Reinstall FrameCulprit to restore frame timing."));
+            set(
+                &shared,
+                generation,
+                CaptureState::Unavailable,
+                Some("PresentMon (presentmon.exe) is missing. Reinstall FrameCulprit to restore frame timing."),
+            );
             wait_for_change(&shared, generation, None);
             continue;
         };
@@ -339,10 +362,11 @@ fn run_capture(
         }
         s.capture_id = s.capture_id.wrapping_add(1);
         s.window.clear();
+        s.clock.clear();
+        s.splitter.clear();
         s.pending_frames.clear();
         s.pending_stutters.clear();
-        s.unmatched.clear();
-        s.causes.clear();
+        s.matcher.clear();
         s.qpc_offset = None;
         s.last_frame = None;
         s.state = CaptureState::Starting;
@@ -378,40 +402,41 @@ fn run_capture(
             if s.generation != generation {
                 break;
             }
-            let frame = Frame::from(&record);
-            // QPC column: exact. Without it, a frame can't arrive before it happened, so the smallest
-            // arrival-minus-capture time seen is the best estimate.
-            let offset = match record.qpc_ms {
-                Some(q) => q - record.time_ms,
-                None => {
-                    let est = qpc::now_ms() - record.time_ms;
-                    s.qpc_offset.map_or(est, |o| o.min(est))
-                }
+            s.last_frame = Some(Instant::now());
+            s.state = CaptureState::Capturing;
+            let t_ms = s.clock.settle(record.time_ms, record.frame_ms);
+            let offset = match s.qpc_offset {
+                // A row whose own timestamp was no good can't say how the two clocks relate either.
+                Some(known) if t_ms != record.time_ms => known,
+                known => qpc_offset(record.qpc_ms, record.time_ms, qpc::now_ms(), known),
             };
             s.qpc_offset = Some(offset);
+            let split = s.splitter.push(Frame { t_ms, ..Frame::from(&record) });
+            if split.switched {
+                // The lows and stutters of mixed frames mean nothing next to those of rendered ones.
+                log::info!(
+                    "frames: generated frames {}",
+                    if s.splitter.active() { "noticed" } else { "no longer seen" }
+                );
+                s.window.clear();
+                s.matcher.clear();
+            }
+            // A generated frame is counted with the rendered one it belongs to.
+            let Some(frame) = split.frame else { continue };
+            s.measurer.on_frame(&frame, now_ms());
             s.session.frames.push(frame.ms);
+            s.session.generated += frame.shown.max(1) as u64 - 1;
             let started = s.window.push(frame, record.present_mode);
             if started.is_some() {
                 s.session.stutters += 1;
             }
             let last = s.window.stutters().next_back().copied();
-            if let Some(st) = started {
-                let mark = StutterMark { t_ms: st.t_ms, ms: st.ms, median_ms: st.median_ms, cause: None };
-                s.unmatched.push(Unmatched { mark, qpc_ms: st.t_ms + offset });
-            } else if let Some(last) = last {
-                // A merged spike may have replaced the stutter with a worse frame; keep the waiting mark in step.
-                if let Some(u) = s.unmatched.last_mut().filter(|u| (last.t_ms - u.mark.t_ms).abs() < MERGE_MS) {
-                    u.mark = StutterMark { t_ms: last.t_ms, ms: last.ms, median_ms: last.median_ms, cause: None };
-                    u.qpc_ms = last.t_ms + offset;
-                }
-            }
+            s.matcher.on_frame(started, last, offset);
             s.pending_frames.push((frame.t_ms, frame.ms));
             if s.pending_frames.len() > MAX_PENDING {
                 let excess = s.pending_frames.len() - MAX_PENDING;
                 s.pending_frames.drain(..excess);
             }
-            s.last_frame = Some(Instant::now());
-            s.state = CaptureState::Capturing;
         }
     }
 

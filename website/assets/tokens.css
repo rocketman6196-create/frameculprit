@@ -77,12 +77,23 @@
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
   --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.6);
+  /* Cards: lit from above. A faint lighter top fading into the surface, a one-pixel highlight on the top edge,
+     and a soft shadow underneath. Neutral light only, so colour still means status. */
+  --surface-hi: color-mix(in srgb, var(--surface), white 3%);
+  --surface-grad: linear-gradient(180deg, var(--surface-hi) 0, var(--surface) 160px);
+  --edge-hi: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.4), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
+  --shadow-lift: 0 1px 0 rgba(0, 0, 0, 0.4), 0 18px 40px -18px rgba(0, 0, 0, 0.85);
+  /* A glow around something live (a game detected, a recording running): status, so it uses status colours. */
+  --accent-glow: 0 0 0 4px var(--accent-12), 0 0 14px 0 var(--accent-24);
+  --hot-glow: 0 0 0 4px var(--hot-14), 0 0 16px 0 color-mix(in srgb, var(--hot) 35%, transparent);
 
   /* ---- Motion ---- */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur-fast: 120ms;
   --dur: 160ms;
   --dur-slow: 280ms;
+  --dur-page: 240ms;
 
   /* ---- Layers, lowest first. A dialog is always above a side panel, and a tooltip above everything. ---- */
   --z-rail: 10;

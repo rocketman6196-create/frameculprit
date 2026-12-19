@@ -32,7 +32,7 @@ describe("settings sync", () => {
     h.sync.change({ a: 1, b: 0 });
     expect(h.screen()).toEqual({ a: 1, b: 0 });
     // The backend may adjust a value (a clamped number, say).
-    h.pending[0].resolve({ a: 1, b: 9 });
+    h.pending[0]!.resolve({ a: 1, b: 9 });
     await h.settle();
     expect(h.screen()).toEqual({ a: 1, b: 9 });
     expect(h.sync.isSaving()).toBe(false);
@@ -46,14 +46,14 @@ describe("settings sync", () => {
     h.sync.change({ a: 3, b: 0 });
     expect(h.pending).toHaveLength(1);
 
-    h.pending[0].resolve({ a: 1, b: 0 });
+    h.pending[0]!.resolve({ a: 1, b: 0 });
     await h.settle();
     // The answer to the first save must not put the old value back on screen.
     expect(h.screen()).toEqual({ a: 3, b: 0 });
     expect(h.pending).toHaveLength(2);
-    expect(h.pending[1].value).toEqual({ a: 3, b: 0 });
+    expect(h.pending[1]!.value).toEqual({ a: 3, b: 0 });
 
-    h.pending[1].resolve({ a: 3, b: 0 });
+    h.pending[1]!.resolve({ a: 3, b: 0 });
     await h.settle();
     expect(h.pending).toHaveLength(2);
     expect(h.screen()).toEqual({ a: 3, b: 0 });
@@ -63,7 +63,7 @@ describe("settings sync", () => {
     const h = harness();
     h.sync.loaded({ a: 0, b: 0 });
     h.sync.change({ a: 1, b: 0 });
-    h.pending[0].reject("Access is denied.");
+    h.pending[0]!.reject("Access is denied.");
     await h.settle();
     expect(h.screen()).toEqual({ a: 0, b: 0 });
     expect(h.failures).toEqual(["Access is denied."]);
@@ -77,10 +77,10 @@ describe("settings sync", () => {
     h.sync.loaded({ a: 0, b: 0 });
     h.sync.change({ a: 1, b: 0 });
     h.sync.change({ a: 1, b: 2 });
-    h.pending[0].reject("busy");
+    h.pending[0]!.reject("busy");
     await h.settle();
     expect(h.screen()).toEqual({ a: 1, b: 2 });
-    expect(h.pending[1].value).toEqual({ a: 1, b: 2 });
+    expect(h.pending[1]!.value).toEqual({ a: 1, b: 2 });
   });
 
   it("keeps the user's change on screen when the backend reports its own change mid-save", async () => {
@@ -89,7 +89,7 @@ describe("settings sync", () => {
     h.sync.change({ a: 1, b: 0 });
     h.sync.loaded({ a: 0, b: 7 });
     expect(h.screen()).toEqual({ a: 1, b: 0 });
-    h.pending[0].resolve({ a: 1, b: 7 });
+    h.pending[0]!.resolve({ a: 1, b: 7 });
     await h.settle();
     expect(h.screen()).toEqual({ a: 1, b: 7 });
   });

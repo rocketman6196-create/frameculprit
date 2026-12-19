@@ -14,7 +14,10 @@ pub const HELPER_ARG: &str = "--nv-fps-cap";
 /// What the profile editor shows for this game.
 pub fn status(exe: &str, gpu_vendor: Option<&str>) -> DriverCapStatus {
     if !valid_exe(exe) {
-        return DriverCapStatus { message: Some("Driver caps are per game; the default profile can't have one.".into()), ..Default::default() };
+        return DriverCapStatus {
+            message: Some("Driver caps are per game; the default profile can't have one.".into()),
+            ..Default::default()
+        };
     }
     match nvdrs::fps_cap(exe) {
         Ok(current) => DriverCapStatus { supported: true, current, message: None },
@@ -39,7 +42,9 @@ pub fn set(exe: &str, fps: Option<u32>) -> Result<String, String> {
         Ok(()) => {
             log::info!("driver cap for {exe}: {fps:?}");
             Ok(match fps {
-                Some(f) => format!("The NVIDIA driver now caps {exe} at {f} FPS, even when FrameCulprit isn't running."),
+                Some(f) => {
+                    format!("The NVIDIA driver now caps {exe} at {f} FPS, even when FrameCulprit isn't running.")
+                }
                 None => format!("Removed the driver cap for {exe}."),
             })
         }

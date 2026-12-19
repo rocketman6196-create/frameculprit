@@ -111,6 +111,8 @@ struct Api {
 }
 
 /// Loads NVAPI once. `Err` with a status code when there's no NVIDIA driver.
+// Each transmute's target is the `Api` field it's assigned to, so annotating them would only repeat those types.
+#[allow(clippy::missing_transmute_annotations)]
 fn api() -> Result<&'static Api, i32> {
     static API: OnceLock<Result<Api, i32>> = OnceLock::new();
     API.get_or_init(|| unsafe {

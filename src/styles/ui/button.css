@@ -9,40 +9,54 @@
   padding: 0 var(--space-4);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-strong);
-  background: var(--surface-2);
+  background-color: var(--surface-2);
+  /* A faint sheen on the top half, so a button reads as something to press. */
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 60%);
+  box-shadow: var(--edge-hi), var(--shadow-1);
   color: var(--text);
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+  transition:
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    transform var(--dur-fast) var(--ease);
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--surface-3);
+  background-color: var(--surface-3);
   border-color: var(--accent-line);
 }
 
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
 .btn.primary {
-  background: var(--accent);
+  background-color: var(--accent);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 70%);
   border-color: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 88%, white);
+  background-color: color-mix(in srgb, var(--accent) 88%, white);
   border-color: color-mix(in srgb, var(--accent) 88%, white);
+  box-shadow: var(--edge-hi), 0 0 18px -4px var(--accent-24);
 }
 
 .btn.danger {
-  background: var(--hot-14);
+  background-color: var(--hot-14);
   border-color: var(--hot);
   color: var(--text);
   font-weight: 600;
 }
 
 .btn.danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--hot) 24%, transparent);
+  background-color: color-mix(in srgb, var(--hot) 24%, transparent);
   border-color: var(--hot);
 }
 

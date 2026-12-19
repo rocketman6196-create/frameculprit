@@ -8,7 +8,9 @@ use windows::Win32::Foundation::{CloseHandle, ERROR_SUCCESS, FILETIME};
 use windows::Win32::System::RestartManager::{
     CCH_RM_SESSION_KEY, RM_UNIQUE_PROCESS, RmEndSession, RmRegisterResources, RmShutdown, RmStartSession,
 };
-use windows::Win32::System::Threading::{GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE, TerminateProcess};
+use windows::Win32::System::Threading::{
+    GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE, TerminateProcess,
+};
 use windows::core::PWSTR;
 
 /// Why an app didn't close, in plain English, and whether forcing it could work.
@@ -48,7 +50,9 @@ pub fn graceful(targets: &[(u32, i64)]) -> Result<(), Refusal> {
         match unsafe { RmShutdown(session, 0, None) } {
             s if s == ERROR_SUCCESS => Ok(()),
             s if s.0 == 5 => Err(refused(ADMIN, false)),
-            s if s.0 == 351 => Err(refused("It didn't close when asked (it may be showing a dialog or keeping itself open).", true)),
+            s if s.0 == 351 => {
+                Err(refused("It didn't close when asked (it may be showing a dialog or keeping itself open).", true))
+            }
             s => Err(refused(format!("It didn't close (error {}).", s.0), true)),
         }
     })();
@@ -72,11 +76,7 @@ pub fn force(targets: &[(u32, i64)]) -> Result<(), Refusal> {
         }
         let _ = unsafe { CloseHandle(h) };
     }
-    if denied {
-        Err(refused(ADMIN, false))
-    } else {
-        Ok(())
-    }
+    if denied { Err(refused(ADMIN, false)) } else { Ok(()) }
 }
 
 fn filetime(f: FILETIME) -> i64 {

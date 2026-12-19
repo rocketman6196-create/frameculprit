@@ -1,7 +1,11 @@
 // Fake telemetry for working on the UI in a plain browser (`pnpm dev`). Never loaded inside the app.
 // Simulates a CS2 session at ~240 FPS with an occasional stutter.
+import type { DlssMode } from "../bindings/DlssMode";
+import type { DlssResult } from "../bindings/DlssResult";
+import type { DlssStatus } from "../bindings/DlssStatus";
 import type { AppRow } from "../bindings/AppRow";
 import type { Profile } from "../bindings/Profile";
+import type { RecordingFile } from "../bindings/RecordingFile";
 import type { SessionReport } from "../bindings/SessionReport";
 import type { SessionReportView } from "../bindings/SessionReportView";
 import type { SetupCheck } from "../bindings/SetupCheck";
@@ -12,6 +16,7 @@ import type { Snapshot } from "../bindings/Snapshot";
 import type { StutterCause } from "../bindings/StutterCause";
 import type { FanSet } from "../bindings/FanSet";
 import type { TuningStatus } from "../bindings/TuningStatus";
+import { curvePct } from "./tuning";
 
 const CAUSES: StutterCause[] = [
   { kind: "diskIo", process: "steam.exe", detail: "Disk activity jumped to 96 MB/s (usually 2 MB/s). Busiest: steam.exe at 81 MB/s." },
@@ -46,7 +51,7 @@ function emit(onBatch: (b: FrameBatch) => void, spanMs: number) {
     frames.push([captureT, ms]);
     recent.push(ms);
     if (recent.length > 120) recent.shift();
-    if (ms > 12) stutters.push({ tMs: captureT, ms, medianMs: 4.3, cause: CAUSES[Math.floor(Math.random() * CAUSES.length)] });
+    if (ms > 12) stutters.push({ tMs: captureT, ms, medianMs: 4.3, cause: CAUSES[Math.floor(Math.random() * CAUSES.length)] ?? null });
   }
   onBatch({ captureId: 1, frames, stutters });
 }
@@ -108,7 +113,10 @@ export function startMock(onSnapshot: (s: Snapshot) => void): () => void {
       frames: {
         state: "capturing",
         message: null,
-        avgFps: avg,
+        avgFps: fgDemo ? avg * 2 : avg,
+        renderedFps: fgDemo ? avg : null,
+        generatedFps: fgDemo ? avg : null,
+        hiddenFps: fgDemo ? 0 : null,
         frameTimeMs: 1000 / avg,
         low1Fps: 198,
         low01Fps: 104,
@@ -183,6 +191,7 @@ export function startMock(onSnapshot: (s: Snapshot) => void): () => void {
         recordingS: recDemo ? (Date.now() / 1000) % 90 : 0,
         fps: 60,
         captureFps: recDemo || clipDemo ? 59.9 : null,
+        screenHz: 144,
         lastSaved: clipDemo ? String.raw`C:\Users\you\Videos\FrameCulprit\Counter-Strike 2 2026-10-18T12-41-09Z replay.mp4` : null,
         lastSavedMs: clipDemo ? Date.now() - 2000 : null,
         message: null,
@@ -191,6 +200,7 @@ export function startMock(onSnapshot: (s: Snapshot) => void): () => void {
         hotkeyMessage: null,
       },
       tuning: mockTuningStatus(cpuTemp, gpuTemp),
+      dlss: mockDlss.status(),
       alerts: alertDemo
         ? [{ kind: "gpuHot", title: "GPU at 84 °C", body: "It's at its temperature limit, so clocks and FPS may drop. Check fans and airflow.", tMs: Date.now() }]
         : [],
@@ -295,6 +305,7 @@ function mockSession(id: number, daysAgo: number, minutes: number, avg: number, 
     durationS: minutes * 60,
     frames: Math.round(avg * minutes * 60),
     avgFps: avg,
+    renderedFps: null,
     low1Fps: low1,
     low01Fps: low1 * 0.6,
     stutters,
@@ -338,6 +349,47 @@ const alertDemo = new URLSearchParams(window.location.search).has("alert");
 /** `?clip` shows instant replay on and a clip just saved; `?rec` a recording in progress. */
 const clipDemo = new URLSearchParams(window.location.search).has("clip");
 const recDemo = new URLSearchParams(window.location.search).has("rec");
+/** `?fg` shows generated frames told apart, and a DLSS comparison measured in full. */
+const fgDemo = new URLSearchParams(window.location.search).has("fg");
+
+/** The DLSS comparison, with results that appear after a shortened measurement. */
+function mockDlssResult(mode: DlssMode): DlssResult {
+  const fpsFor = { off: 41, on: 67, frameGen: 112 }[mode];
+  const rendered = mode === "frameGen" ? 58 : null;
+  return { mode, measuredMs: Date.now() - 600_000, seconds: 30, fps: fpsFor, renderedFps: rendered, low1Fps: (rendered ?? fpsFor) * 0.74, doubt: null };
+}
+
+const dlssState = {
+  results: fgDemo ? (["off", "on", "frameGen"] as const).map(mockDlssResult) : shot ? [] : [mockDlssResult("off")],
+  run: null as { mode: DlssMode; startMs: number } | null,
+};
+
+export const mockDlss = {
+  measure(mode: DlssMode) {
+    dlssState.run = { mode, startMs: Date.now() };
+  },
+  cancel() {
+    dlssState.run = null;
+  },
+  clear() {
+    dlssState.results = [];
+  },
+  status(): DlssStatus {
+    const run = dlssState.run;
+    const gone = run ? (Date.now() - run.startMs) / 1000 : 0;
+    if (run && gone > 15) {
+      dlssState.results = [...dlssState.results.filter((r) => r.mode !== run.mode), { ...mockDlssResult(run.mode), measuredMs: Date.now() }];
+      dlssState.run = null;
+    }
+    return {
+      gameExe: noGame ? null : "cs2.exe",
+      gameName: noGame ? null : "Counter-Strike 2",
+      results: noGame ? [] : dlssState.results,
+      measuring: dlssState.run ? { mode: dlssState.run.mode, countdown: gone < 5, leftS: gone < 5 ? 5 - gone : 35 - gone } : null,
+      message: null,
+    };
+  },
+};
 
 export const mockSessions: SessionReport[] = [
   mockSession(5, 0, 38, 244, 188, 4, 75),
@@ -473,7 +525,7 @@ function mockTuningStatus(cpuC: number, gpuC: number): TuningStatus {
   const fans = MOCK_FANS.map((f) => {
     const s = set?.fans.find((x) => x.fanId === f.id);
     const t = s ? temps[s.source] : 0;
-    const want = !s || s.mode === "auto" ? null : t >= s.criticalC ? 100 : s.mode === "fixed" ? s.fixedPct : Math.max(s.minPct, mockCurve(s.points, t));
+    const want = !s || s.mode === "auto" ? null : t >= s.criticalC ? 100 : s.mode === "fixed" ? s.fixedPct : Math.max(s.minPct, curvePct(s.points, t));
     const auto = f.group === "gpu" ? Math.max(0, (gpuC - 50) * 2.2) : 30 + (cpuC - 40) * 0.8;
     const pct = Math.round(want ?? auto);
     return { ...f, pct, rpm: pct === 0 ? 0 : Math.round(pct * (f.group === "gpu" ? 33 : 18)), controlled: want != null };
@@ -508,15 +560,6 @@ function mockTuningStatus(cpuC: number, gpuC: number): TuningStatus {
     keepS: m.previous ? Math.max(0, Math.ceil((m.deadline - Date.now()) / 1000)) : null,
     custom: m.applied.fansOn || m.applied.gpu.powerLimitW != null || m.applied.gpu.coreOffsetMhz !== 0 || m.applied.gpu.memOffsetMhz !== 0,
   };
-}
-
-function mockCurve(points: FanSet["fans"][number]["points"], t: number): number {
-  if (t <= points[0].tempC) return points[0].pct;
-  for (let i = 1; i < points.length; i++) {
-    const [a, b] = [points[i - 1], points[i]];
-    if (t <= b.tempC) return a.pct + ((t - a.tempC) / (b.tempC - a.tempC)) * (b.pct - a.pct);
-  }
-  return points[points.length - 1].pct;
 }
 
 export const mockTuning = {
@@ -556,7 +599,7 @@ export const mockTuning = {
   deleteSet(name: string) {
     const m = mockTuningState;
     if (m.fanSets.length > 1) m.fanSets = m.fanSets.filter((s) => s.name !== name);
-    if (m.defaultSet === name) m.defaultSet = m.fanSets[0].name;
+    if (m.defaultSet === name) m.defaultSet = m.fanSets[0]?.name ?? m.defaultSet;
   },
 };
 
@@ -637,4 +680,21 @@ export function mockNotices(): string[] {
   return new URLSearchParams(location.search).has("notice")
     ? ["One setting couldn't be read and went back to its default: overlay.corner. The original file was kept as settings.json.bad."]
     : [];
+}
+
+// ---------- Recordings ----------
+
+const HOUR = 3_600_000;
+let mockRecordingList: RecordingFile[] = [
+  { name: "Counter-Strike 2 2026-12-09T20-14-03Z replay.mp4", game: "Counter-Strike 2", kind: "replay", savedMs: Date.now() - 2 * HOUR, durationS: 30.4, bytes: 61_000_000 },
+  { name: "Counter-Strike 2 2026-12-09T19-40-51Z recording.mp4", game: "Counter-Strike 2", kind: "recording", savedMs: Date.now() - 3 * HOUR, durationS: 724, bytes: 1_310_000_000 },
+  { name: "Cyberpunk 2077 2026-12-07T22-02-10Z replay.mp4", game: "Cyberpunk 2077", kind: "replay", savedMs: Date.now() - 50 * HOUR, durationS: 60.2, bytes: 140_000_000 },
+];
+
+export function mockRecordings(): RecordingFile[] {
+  return mockRecordingList;
+}
+
+export function mockDeleteRecording(name: string): void {
+  mockRecordingList = mockRecordingList.filter((r) => r.name !== name);
 }

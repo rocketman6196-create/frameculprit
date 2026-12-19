@@ -13,9 +13,10 @@ use windows::Win32::Storage::FileSystem::{
 };
 use windows::Win32::System::IO::DeviceIoControl;
 use windows::Win32::System::Ioctl::{
-    DEVICE_SEEK_PENALTY_DESCRIPTOR, IOCTL_STORAGE_GET_DEVICE_NUMBER, IOCTL_STORAGE_QUERY_PROPERTY, PropertyStandardQuery,
-    STORAGE_DEVICE_DESCRIPTOR, STORAGE_DEVICE_NUMBER, STORAGE_PROPERTY_ID, STORAGE_PROPERTY_QUERY, STORAGE_TEMPERATURE_DATA_DESCRIPTOR,
-    StorageDeviceProperty, StorageDeviceSeekPenaltyProperty, StorageDeviceTemperatureProperty,
+    DEVICE_SEEK_PENALTY_DESCRIPTOR, IOCTL_STORAGE_GET_DEVICE_NUMBER, IOCTL_STORAGE_QUERY_PROPERTY,
+    PropertyStandardQuery, STORAGE_DEVICE_DESCRIPTOR, STORAGE_DEVICE_NUMBER, STORAGE_PROPERTY_ID,
+    STORAGE_PROPERTY_QUERY, STORAGE_TEMPERATURE_DATA_DESCRIPTOR, StorageDeviceProperty,
+    StorageDeviceSeekPenaltyProperty, StorageDeviceTemperatureProperty,
 };
 use windows::core::PCWSTR;
 
@@ -63,7 +64,15 @@ impl Drop for Handle {
 fn open(path: &str) -> Option<Handle> {
     let p = wide(path);
     unsafe {
-        CreateFileW(PCWSTR(p.as_ptr()), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, None, OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES(0), None)
+        CreateFileW(
+            PCWSTR(p.as_ptr()),
+            0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            None,
+            OPEN_EXISTING,
+            FILE_FLAGS_AND_ATTRIBUTES(0),
+            None,
+        )
     }
     .ok()
     .map(Handle)
@@ -149,7 +158,11 @@ pub fn temperature(number: u32) -> Option<DriveTemp> {
     // The first entry is the drive's composite temperature.
     let t = d.TemperatureInfo[0].Temperature;
     let limit = |v: i16| (v > 0 && v < 150).then_some(v as f32);
-    (t > -40 && t < 150).then(|| DriveTemp { temp_c: t as f32, warning_c: limit(d.WarningTemperature), critical_c: limit(d.CriticalTemperature) })
+    (t > -40 && t < 150).then(|| DriveTemp {
+        temp_c: t as f32,
+        warning_c: limit(d.WarningTemperature),
+        critical_c: limit(d.CriticalTemperature),
+    })
 }
 
 /// Fixed drive letters, which physical drive each is on, and how full it is.

@@ -1,13 +1,16 @@
 //! The PC check: reads the facts `frameculprit_core::setup` judges. Every read is a query; nothing is changed.
 
-use frameculprit_core::setup::{PowerFacts, SettingsPage, SetupFacts, SetupReport, evaluate, semicolon_flag, smbios_memory};
+use frameculprit_core::setup::{
+    PowerFacts, SettingsPage, SetupFacts, SetupReport, evaluate, semicolon_flag, smbios_memory,
+};
 use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 
 use crate::win;
 
 /// Takes about 50 ms, mostly listing display modes, so call it off the main thread.
 pub fn run() -> SetupReport {
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0);
+    let now =
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0);
     evaluate(&facts(), now)
 }
 
@@ -20,9 +23,13 @@ fn facts() -> SetupFacts {
         power: power(),
         game_mode: dword(r"Software\Microsoft\GameBar", "AutoGameModeEnabled"),
         // 2 is on, 1 is off.
-        hags: win::registry::hklm_dword(r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode").map(|v| v == 2),
-        windowed_optimizations: win::registry::hkcu_string(r"Software\Microsoft\DirectX\UserGpuPreferences", "DirectXUserGlobalSettings")
-            .and_then(|s| semicolon_flag(&s, "SwapEffectUpgradeEnable")),
+        hags: win::registry::hklm_dword(r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode")
+            .map(|v| v == 2),
+        windowed_optimizations: win::registry::hkcu_string(
+            r"Software\Microsoft\DirectX\UserGpuPreferences",
+            "DirectXUserGlobalSettings",
+        )
+        .and_then(|s| semicolon_flag(&s, "SwapEffectUpgradeEnable")),
         captures: dword(r"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled"),
         background_recording: dword(r"Software\Microsoft\Windows\CurrentVersion\GameDVR", "HistoricalCaptureEnabled"),
         pointer_precision: win::registry::hkcu_string(r"Control Panel\Mouse", "MouseSpeed").map(|s| s != "0"),

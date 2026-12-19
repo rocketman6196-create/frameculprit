@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ClipSettings as Clips } from "../bindings/ClipSettings";
 import { pickClipsFolder, revealClips } from "../lib/backend";
 import { reported } from "../lib/errors";
+import { smootherRate } from "../lib/recordings";
 import { HotkeyButton } from "../ui/HotkeyButton";
 import { Segmented, ToggleRow } from "../ui/controls";
 import { NumberField } from "../ui/fields";
@@ -13,18 +14,21 @@ const FPS_PRESETS = [30, 60, 120, 144, 240];
 const MIN_FPS = 15;
 const MAX_FPS = 240;
 
-/** Settings → Recording: recording and instant replay, frame rate, quality, audio and where files go. */
+/** The Recording page's settings: the hotkeys, instant replay, frame rate, quality, audio and where files go. */
 export function ClipSettings({
   clips,
   hotkeyMessage,
+  screenHz = null,
   onChange,
 }: {
   clips: Clips;
   hotkeyMessage: string | null;
+  screenHz?: number | null;
   onChange: (c: Clips) => void;
 }) {
   const set = (patch: Partial<Clips>) => onChange({ ...clips, ...patch });
   const [picking, setPicking] = useState(false);
+  const smoother = smootherRate(clips.fps, screenHz);
 
   // Windows' own folder dialog: a typed path could be mistyped, and only a folder that exists can be picked.
   const choose = () => {
@@ -39,7 +43,7 @@ export function ClipSettings({
     <>
       <Section
         title="Recording"
-        about="While a game runs, the hotkey starts a recording of its window and stops it again. The Record button at the top of this window does the same."
+        about="While a game runs, the hotkey starts a recording of its window and stops it again. The Record button at the top of every page does the same."
       >
         <div className="field">
           <div className="field-label">Start and stop recording</div>
@@ -69,6 +73,16 @@ export function ClipSettings({
             <span className="muted">FPS</span>
           </label>
         </div>
+        {smoother != null && (
+          <p className="link-row">
+            <span className="c-warn">
+              At {clips.fps} FPS, video looks choppier than the game: your screen shows {screenHz} pictures a second.
+            </span>
+            <button type="button" className="btn small" onClick={() => set({ fps: smoother })}>
+              Use {smoother} FPS
+            </button>
+          </p>
+        )}
         <p className="muted">
           The file plays at the rate you choose, but it can't hold more new pictures a second than your screen shows
           or the game makes: on a 60 Hz screen a 144 FPS file gets 60 new frames a second and repeats them to fill

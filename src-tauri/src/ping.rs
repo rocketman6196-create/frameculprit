@@ -70,11 +70,11 @@ impl Pinger {
 }
 
 fn set(shared: &(Mutex<Inner>, Condvar), generation: u64, state: PingState, message: Option<String>) {
-    if let Ok(mut i) = shared.0.lock() {
-        if i.generation == generation {
-            i.state = state;
-            i.message = message;
-        }
+    if let Ok(mut i) = shared.0.lock()
+        && i.generation == generation
+    {
+        i.state = state;
+        i.message = message;
     }
 }
 

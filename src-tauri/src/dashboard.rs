@@ -38,8 +38,11 @@ pub fn sync(window: &WebviewWindow) {
         let _ = controller.SetIsVisible(!hidden);
         let Ok(core) = controller.CoreWebView2() else { return };
         if let Ok(core) = core.cast::<ICoreWebView2_19>() {
-            let level =
-                if hidden { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL };
+            let level = if hidden {
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+            } else {
+                COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+            };
             let _ = core.SetMemoryUsageTargetLevel(level);
         }
         if let Ok(core) = core.cast::<ICoreWebView2_3>() {

@@ -98,11 +98,8 @@ pub fn quality(ping: Option<f32>, jitter: Option<f32>, loss: Option<f32>) -> Opt
 /// Builds the ping part of the panel.
 pub fn ping_view(state: PingState, message: Option<String>, stats: &PingStats) -> PingView {
     let running = state == PingState::Running;
-    let (ping, jitter, loss) = if running {
-        (stats.ping_ms(), stats.jitter_ms(), stats.loss_pct())
-    } else {
-        (None, None, None)
-    };
+    let (ping, jitter, loss) =
+        if running { (stats.ping_ms(), stats.jitter_ms(), stats.loss_pct()) } else { (None, None, None) };
     PingView {
         state,
         message,
@@ -321,7 +318,14 @@ mod tests {
     fn totals_come_from_adapter_counters() {
         let mut t = NetTracker::default();
         let own = HashSet::new();
-        let mut input = NetInput { processes: &[], adapter_bytes: Some((0, 0)), dt_s: 1.0, per_pid: None, game_pid: None, own: &own };
+        let mut input = NetInput {
+            processes: &[],
+            adapter_bytes: Some((0, 0)),
+            dt_s: 1.0,
+            per_pid: None,
+            game_pid: None,
+            own: &own,
+        };
         assert_eq!(t.tick(&input).down_mbps, None, "the first reading only sets the start");
         input.adapter_bytes = Some((12_500_000, 125_000)); // 100 Mbit down, 1 Mbit up in one second
         let v = t.tick(&input);
@@ -335,7 +339,13 @@ mod tests {
 
     #[test]
     fn per_app_rates_hogs_and_the_game() {
-        let ps = [p(10, "OneDrive.exe"), p(11, "chrome.exe"), p(12, "chrome.exe"), p(20, "cs2.exe"), p(30, "frameculprit.exe")];
+        let ps = [
+            p(10, "OneDrive.exe"),
+            p(11, "chrome.exe"),
+            p(12, "chrome.exe"),
+            p(20, "cs2.exe"),
+            p(30, "frameculprit.exe"),
+        ];
         let own = HashSet::from([30]);
         let mut t = NetTracker::default();
         let mut v = NetView::default();
@@ -365,11 +375,21 @@ mod tests {
         assert_eq!(v.top[1].name, "chrome");
         assert_eq!(v.top[1].down_mbps, 1.0);
         assert_eq!(v.top.len(), 2, "FrameCulprit, the game and unnamed traffic aren't listed");
-        assert_eq!(v.hogs, vec![NetHog { key: Some("onedrive.exe".into()), name: "OneDrive".into(), uploading: true, mbps: 40.0 }]);
+        assert_eq!(
+            v.hogs,
+            vec![NetHog { key: Some("onedrive.exe".into()), name: "OneDrive".into(), uploading: true, mbps: 40.0 }]
+        );
 
         // Once OneDrive goes quiet, its average decays and the warning goes.
         for _ in 0..5 {
-            v = t.tick(&NetInput { processes: &ps, adapter_bytes: None, dt_s: 1.0, per_pid: Some(&HashMap::new()), game_pid: Some(20), own: &own });
+            v = t.tick(&NetInput {
+                processes: &ps,
+                adapter_bytes: None,
+                dt_s: 1.0,
+                per_pid: Some(&HashMap::new()),
+                game_pid: Some(20),
+                own: &own,
+            });
         }
         assert!(v.hogs.is_empty());
         assert!(v.top.is_empty());

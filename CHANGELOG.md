@@ -3,6 +3,40 @@
 Each version's section becomes its release notes and what the in-app update banner links to. Write for players:
 what changed for them, not how.
 
+## 1.3.0 - 2026-12-19
+
+- **FPS without DLSS, with DLSS, and with Frame Generation, side by side.** The Live page has a new DLSS comparison:
+  set a mode in the game, press Measure, and play for half a minute. It keeps each mode's FPS, 1% low and gain for
+  that game, until you measure again or clear them. It works for FSR and XeSS too.
+- **Rendered and generated frames are told apart.** With Frame Generation on, the Frames card, the overlay and the
+  Game Bar widget show, for example, "22 rendered + 32 generated". Frames that never reach your screen aren't counted.
+  Frame Generation that spaces its frames evenly looks the same as rendered frames from outside the game; then you
+  see one number, as before.
+- **Fixed: wrong stutters and lows with Frame Generation.** Every rendered frame could count as a stutter, up to a
+  thousand a minute. Lows, frame time, stutters, the graph and the bottleneck check now go by rendered frames.
+  Sessions saved before keep their old numbers.
+- **Recordings play back smoothly.** Files had the right number of frames, but many were the same picture again: in
+  a test at 60 FPS, 70% of them. Now every picture your screen shows goes into the file, spread evenly: the same
+  test has 0 to 1% repeats. This goes for recordings and instant replay.
+- **Sound matches the picture.** It was about a tenth of a second ahead. Now it's within a frame or so.
+- Recordings have correct colour information, so every player and editor shows the same colours.
+- If you resize the game's window while recording, the recording goes on in the size it started with.
+- The Recording page tells you when the frame rate you chose is lower than your screen's, which looks less smooth,
+  with a **Use 60 FPS** button. Your setting stays until you press it.
+- **Your recordings in the app**: History has a Recordings view with every recording and replay clip, newest
+  first, with its length and size. Play one in your video player, show it in its folder, or delete it (it goes to
+  the Recycle Bin).
+- The overlay layout "Benchmark nerd" is now called **Everything**. It shows the same things, and if you use it,
+  nothing changes for you.
+- **Recording is easier to find.** It has its own page in the menu (Ctrl+6): start and stop a recording, save
+  the instant replay, find your last clip, and all the recording settings, which moved there from Settings. Every
+  page also has a Record button at the top, next to the game; while you record it shows the time and a Stop
+  button. With no game running it tells you to start one first. Settings is now Ctrl+7.
+- **A more finished look.** Cards, tiles and buttons have a little depth, the page you pick fades in, and the
+  menu's marker slides to it. The page title is larger, and tables have clearer column names and light up the row
+  under the pointer. While you record, the Record button and the red dot glow and pulse gently instead of
+  blinking. Empty lists show what will appear there. With "reduce motion" on in Windows, nothing moves.
+
 ## 1.2.1 - 2026-12-09
 
 - **Fixed: the recording strip offered a hotkey that didn't work.** When another app already uses your recording

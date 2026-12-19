@@ -3,7 +3,9 @@
 use std::ffi::c_void;
 
 use windows::Win32::Foundation::{ERROR_SUCCESS, HLOCAL, LocalFree};
-use windows::Win32::System::Power::{ACCESS_SCHEME, PowerEnumerate, PowerGetActiveScheme, PowerReadFriendlyName, PowerSetActiveScheme};
+use windows::Win32::System::Power::{
+    ACCESS_SCHEME, PowerEnumerate, PowerGetActiveScheme, PowerReadFriendlyName, PowerSetActiveScheme,
+};
 use windows::core::GUID;
 
 pub use frameculprit_core::model::PowerPlan;
@@ -41,13 +43,18 @@ pub fn list() -> Vec<PowerPlan> {
     for index in 0..64 {
         let mut g = GUID::zeroed();
         let mut size = std::mem::size_of::<GUID>() as u32;
-        let status =
-            unsafe { PowerEnumerate(None, None, None, ACCESS_SCHEME, index, Some(&mut g as *mut GUID as *mut u8), &mut size) };
+        let status = unsafe {
+            PowerEnumerate(None, None, None, ACCESS_SCHEME, index, Some(&mut g as *mut GUID as *mut u8), &mut size)
+        };
         if status != ERROR_SUCCESS {
             break;
         }
         let guid = guid_string(&g);
-        out.push(PowerPlan { name: friendly_name(&g).unwrap_or_else(|| guid.clone()), active: active.as_deref() == Some(&guid), guid });
+        out.push(PowerPlan {
+            name: friendly_name(&g).unwrap_or_else(|| guid.clone()),
+            active: active.as_deref() == Some(&guid),
+            guid,
+        });
     }
     out
 }
@@ -59,7 +66,8 @@ fn friendly_name(g: &GUID) -> Option<String> {
         return None;
     }
     let mut buf = vec![0u16; (size as usize).div_ceil(2)];
-    let status = unsafe { PowerReadFriendlyName(None, Some(g), None, None, Some(buf.as_mut_ptr() as *mut u8), &mut size) };
+    let status =
+        unsafe { PowerReadFriendlyName(None, Some(g), None, None, Some(buf.as_mut_ptr() as *mut u8), &mut size) };
     (status == ERROR_SUCCESS).then(|| String::from_utf16_lossy(&buf).trim_end_matches('\0').to_owned())
 }
 

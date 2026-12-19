@@ -58,18 +58,20 @@ export function useModal(ref: RefObject<HTMLElement | null>, { onEscape, initial
       if (e.key !== "Tab") return;
       const items = focusablesIn(root);
       const active = document.activeElement;
-      if (items.length === 0) {
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) {
         e.preventDefault();
         root.focus();
       } else if (!root.contains(active)) {
         e.preventDefault();
-        items[0].focus();
-      } else if (e.shiftKey && (active === items[0] || active === root)) {
+        first.focus();
+      } else if (e.shiftKey && (active === first || active === root)) {
         e.preventDefault();
-        items[items.length - 1].focus();
-      } else if (!e.shiftKey && active === items[items.length - 1]) {
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
         e.preventDefault();
-        items[0].focus();
+        first.focus();
       }
     };
     document.addEventListener("keydown", onKey);
@@ -82,5 +84,6 @@ export function useModal(ref: RefObject<HTMLElement | null>, { onEscape, initial
       if (before?.isConnected) before.focus();
     };
     // Runs once per opening: the element and its initial focus don't change while it is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }

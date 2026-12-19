@@ -1,7 +1,6 @@
 //! The "Performance Log Users" group lets a normal (non-admin) process start the ETW trace PresentMon needs.
 //! Its well-known SID is the same on every Windows language, unlike its name.
 
-use std::ffi::c_void;
 use std::mem::size_of;
 
 use windows::Win32::Foundation::{CloseHandle, HLOCAL, LocalFree};
@@ -27,7 +26,7 @@ pub fn is_member() -> bool {
         }
         let mut member = windows::core::BOOL(0);
         let ok = CheckTokenMembership(None, sid, &mut member).is_ok();
-        let _ = LocalFree(Some(HLOCAL(sid.0 as *mut c_void)));
+        let _ = LocalFree(Some(HLOCAL(sid.0)));
         ok && member.as_bool()
     }
 }

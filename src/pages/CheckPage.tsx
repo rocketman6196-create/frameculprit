@@ -7,6 +7,7 @@ import { when } from "../lib/sessions";
 import { STATUS_LABEL, STATUS_PILL, groupChecks, setupSummary } from "../lib/setup";
 import { useStore } from "../lib/store";
 import { EmptyState, ErrorState, Skeleton } from "../ui/states";
+import { CheckIcon } from "../ui/icons";
 
 function CheckRow({ check }: { check: SetupCheck }) {
   return (
@@ -84,7 +85,7 @@ export function CheckPage() {
       )}
 
       {allOk && (
-        <EmptyState title="Nothing to fix">
+        <EmptyState title="Nothing to fix" icon={<CheckIcon />}>
           Every setting FrameCulprit checks is the way it should be for games. The list is below if you want to see it.
         </EmptyState>
       )}

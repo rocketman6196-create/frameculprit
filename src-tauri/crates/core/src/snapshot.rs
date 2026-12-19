@@ -117,6 +117,7 @@ impl SnapshotBuilder {
             alerts: Vec::new(),
             clips: Default::default(),
             tuning: Default::default(),
+            dlss: Default::default(),
         }
     }
 
@@ -157,13 +158,11 @@ impl SnapshotBuilder {
             self.gpu_shown = Some(gpu.id.clone());
             self.gpu_peak = None;
         }
-        let idle_card = primary_gpu(&inventory.gpus).filter(|card| gpu_rank(card) > gpu_rank(gpu)).map(|card| card.name.clone());
+        let idle_card =
+            primary_gpu(&inventory.gpus).filter(|card| gpu_rank(card) > gpu_rank(gpu)).map(|card| card.name.clone());
         let default_sample = GpuSample::default();
-        let sample = feed
-            .sample
-            .as_ref()
-            .and_then(|s| s.gpus.iter().find(|g| g.id == gpu.id))
-            .unwrap_or(&default_sample);
+        let sample =
+            feed.sample.as_ref().and_then(|s| s.gpus.iter().find(|g| g.id == gpu.id)).unwrap_or(&default_sample);
 
         let temp = sample.temp_c.filter(|t| plausible_temp(*t));
         if let Some(t) = temp {
@@ -266,7 +265,10 @@ impl GpuPicker {
         let best_busy = gpus.iter().rev().filter(|g| load(g) >= GPU_BUSY_PCT).max_by_key(|g| gpu_rank(g));
         let target = best_busy.filter(|busy| busy.id != current.id).filter(|busy| {
             gpu_rank(busy) > gpu_rank(current)
-                || gpus.iter().filter(|g| g.id != busy.id && gpu_rank(g) >= gpu_rank(busy)).all(|g| load(g) < GPU_IDLE_PCT)
+                || gpus
+                    .iter()
+                    .filter(|g| g.id != busy.id && gpu_rank(g) >= gpu_rank(busy))
+                    .all(|g| load(g) < GPU_IDLE_PCT)
         });
 
         let mut shown = current;
@@ -352,7 +354,11 @@ pub fn add_os_gpus(feed: &mut SensorFeed, adapters: &[OsGpu], t_ms: f64) {
     let inventory = feed.inventory.get_or_insert_with(Inventory::default);
     let sample = feed.sample.get_or_insert_with(|| Sample { t_ms, ..Default::default() });
     for adapter in missing {
-        let gpu = GpuInventory { id: format!("/windows/{:x}", adapter.luid), name: adapter.name.clone(), vendor: adapter.vendor.clone() };
+        let gpu = GpuInventory {
+            id: format!("/windows/{:x}", adapter.luid),
+            name: adapter.name.clone(),
+            vendor: adapter.vendor.clone(),
+        };
         // Integrated graphics keep nearly everything in memory shared with the system; a card's own memory is what
         // fills up.
         let is_card = gpu_rank(&gpu) >= 2;
@@ -384,7 +390,15 @@ fn gpu_rank(g: &GpuInventory) -> u8 {
         "amd" if words.iter().any(|w| matches!(*w, "RX" | "PRO" | "VII" | "FURY")) => 2,
         "amd" => 1,
         // "Intel(R) Arc(TM) B580 Graphics" is a card; "Intel(R) Arc(TM) Graphics" is a Core Ultra's.
-        "intel" if words.iter().any(|w| (3..=4).contains(&w.len()) && matches!(w.as_bytes()[0], b'A' | b'B' | b'C') && w[1..].bytes().all(|b| b.is_ascii_digit())) => 2,
+        "intel"
+            if words.iter().any(|w| {
+                (3..=4).contains(&w.len())
+                    && matches!(w.as_bytes()[0], b'A' | b'B' | b'C')
+                    && w[1..].bytes().all(|b| b.is_ascii_digit())
+            }) =>
+        {
+            2
+        }
         _ => 0,
     }
 }
@@ -427,18 +441,42 @@ mod tests {
         let gpu = |name: &str, vendor: &str| GpuInventory { id: name.into(), name: name.into(), vendor: vendor.into() };
         let pick = |list: &[GpuInventory]| primary_gpu(list).map(|g| g.name.clone());
         // Ryzen 7000 desktop with an RTX card: LibreHardwareMonitor may list the iGPU first.
-        assert_eq!(pick(&[gpu("AMD Radeon(TM) Graphics", "amd"), gpu("NVIDIA GeForce RTX 4070", "nvidia")]).as_deref(), Some("NVIDIA GeForce RTX 4070"));
-        assert_eq!(pick(&[gpu("AMD Radeon 780M Graphics", "amd"), gpu("AMD Radeon RX 7600S", "amd")]).as_deref(), Some("AMD Radeon RX 7600S"));
-        assert_eq!(pick(&[gpu("Intel(R) UHD Graphics 770", "intel"), gpu("AMD Radeon RX 7800 XT", "amd")]).as_deref(), Some("AMD Radeon RX 7800 XT"));
-        assert_eq!(pick(&[gpu("Intel(R) Arc(TM) Graphics", "intel"), gpu("Intel(R) Arc(TM) B580 Graphics", "intel")]).as_deref(), Some("Intel(R) Arc(TM) B580 Graphics"));
-        assert_eq!(pick(&[gpu("Intel(R) Iris(R) Xe Graphics", "intel"), gpu("AMD Radeon(TM) Graphics", "amd")]).as_deref(), Some("AMD Radeon(TM) Graphics"));
-        assert_eq!(pick(&[gpu("Intel(R) UHD Graphics", "intel")]).as_deref(), Some("Intel(R) UHD Graphics"), "the only GPU");
-        assert_eq!(pick(&[gpu("NVIDIA A", "nvidia"), gpu("NVIDIA B", "nvidia")]).as_deref(), Some("NVIDIA A"), "first of equals");
+        assert_eq!(
+            pick(&[gpu("AMD Radeon(TM) Graphics", "amd"), gpu("NVIDIA GeForce RTX 4070", "nvidia")]).as_deref(),
+            Some("NVIDIA GeForce RTX 4070")
+        );
+        assert_eq!(
+            pick(&[gpu("AMD Radeon 780M Graphics", "amd"), gpu("AMD Radeon RX 7600S", "amd")]).as_deref(),
+            Some("AMD Radeon RX 7600S")
+        );
+        assert_eq!(
+            pick(&[gpu("Intel(R) UHD Graphics 770", "intel"), gpu("AMD Radeon RX 7800 XT", "amd")]).as_deref(),
+            Some("AMD Radeon RX 7800 XT")
+        );
+        assert_eq!(
+            pick(&[gpu("Intel(R) Arc(TM) Graphics", "intel"), gpu("Intel(R) Arc(TM) B580 Graphics", "intel")])
+                .as_deref(),
+            Some("Intel(R) Arc(TM) B580 Graphics")
+        );
+        assert_eq!(
+            pick(&[gpu("Intel(R) Iris(R) Xe Graphics", "intel"), gpu("AMD Radeon(TM) Graphics", "amd")]).as_deref(),
+            Some("AMD Radeon(TM) Graphics")
+        );
+        assert_eq!(
+            pick(&[gpu("Intel(R) UHD Graphics", "intel")]).as_deref(),
+            Some("Intel(R) UHD Graphics"),
+            "the only GPU"
+        );
+        assert_eq!(
+            pick(&[gpu("NVIDIA A", "nvidia"), gpu("NVIDIA B", "nvidia")]).as_deref(),
+            Some("NVIDIA A"),
+            "first of equals"
+        );
         assert_eq!(pick(&[]), None);
     }
 
     use super::*;
-    use crate::protocol::{parse_line, CpuSample, SidecarMessage};
+    use crate::protocol::{CpuSample, SidecarMessage, parse_line};
 
     const INVENTORY: &str = r#"{"type":"inventory","cpu":null,"gpus":[{"id":"/gpu-intel-integrated/0","name":"Intel(R) UHD Graphics 730","vendor":"intel"},{"id":"/gpu-nvidia/0","name":"NVIDIA GeForce RTX 3060","vendor":"nvidia"}],"memory":{"type":"DDR5","speedMts":6000,"modules":2,"totalMb":32768,"channelMode":"Dual-channel","channelModeInferred":true}}"#;
     const SAMPLE: &str = r#"{"type":"sample","tMs":1,"cpu":null,"gpus":[{"id":"/gpu-nvidia/0","tempC":76,"hotspotC":91,"loadPct":98,"vramUsedMb":9000,"vramTotalMb":12288,"clockMhz":1882,"powerW":165}]}"#;
@@ -446,7 +484,12 @@ mod tests {
     fn feed() -> SensorFeed {
         let Some(SidecarMessage::Inventory(inventory)) = parse_line(INVENTORY).unwrap() else { panic!() };
         let Some(SidecarMessage::Sample(sample)) = parse_line(SAMPLE).unwrap() else { panic!() };
-        SensorFeed { state: SensorsState::Running, inventory: Some(inventory), sample: Some(sample), ..Default::default() }
+        SensorFeed {
+            state: SensorsState::Running,
+            inventory: Some(inventory),
+            sample: Some(sample),
+            ..Default::default()
+        }
     }
 
     fn os() -> OsSample {
@@ -505,11 +548,17 @@ mod tests {
     /// The test PC's two GPUs at the given loads; `None` leaves that GPU out of the sample.
     fn feed_with_loads(card: Option<f32>, integrated: Option<f32>) -> SensorFeed {
         let mut feed = feed();
-        let sample = |id: &str, load: f32| GpuSample { id: id.into(), load_pct: Some(load), temp_c: Some(50.0 + load / 4.0), ..Default::default() };
-        feed.sample.as_mut().unwrap().gpus = [card.map(|l| sample("/gpu-nvidia/0", l)), integrated.map(|l| sample("/gpu-intel-integrated/0", l))]
-            .into_iter()
-            .flatten()
-            .collect();
+        let sample = |id: &str, load: f32| GpuSample {
+            id: id.into(),
+            load_pct: Some(load),
+            temp_c: Some(50.0 + load / 4.0),
+            ..Default::default()
+        };
+        feed.sample.as_mut().unwrap().gpus =
+            [card.map(|l| sample("/gpu-nvidia/0", l)), integrated.map(|l| sample("/gpu-intel-integrated/0", l))]
+                .into_iter()
+                .flatten()
+                .collect();
         feed
     }
 
@@ -618,7 +667,14 @@ mod tests {
 
         // A name that differs in details is still the same GPU when the counts match.
         let mut renamed = self::feed();
-        add_os_gpus(&mut renamed, &[os_gpu(0x1, "NVIDIA GeForce RTX 3060 ", "nvidia", 3.0), os_gpu(0x2, "Intel(R) UHD Graphics", "intel", 40.0)], 1.0);
+        add_os_gpus(
+            &mut renamed,
+            &[
+                os_gpu(0x1, "NVIDIA GeForce RTX 3060 ", "nvidia", 3.0),
+                os_gpu(0x2, "Intel(R) UHD Graphics", "intel", 40.0),
+            ],
+            1.0,
+        );
         assert_eq!(renamed, self::feed());
     }
 
@@ -628,7 +684,11 @@ mod tests {
         feed.inventory.as_mut().unwrap().gpus.clear();
         feed.sample.as_mut().unwrap().gpus.clear();
         let real = os_gpu(0x1, "Intel(R) UHD Graphics 730", "intel", 70.0);
-        let virtual_display = OsGpu { dedicated_used_mb: None, shared_used_mb: None, ..os_gpu(0x2, "Intel(R) UHD Graphics 730", "intel", 0.0) };
+        let virtual_display = OsGpu {
+            dedicated_used_mb: None,
+            shared_used_mb: None,
+            ..os_gpu(0x2, "Intel(R) UHD Graphics 730", "intel", 0.0)
+        };
         add_os_gpus(&mut feed, &[virtual_display, real], 1.0);
         assert_eq!(feed.inventory.as_ref().unwrap().gpus.len(), 1);
         let gpu = &feed.sample.as_ref().unwrap().gpus[0];
@@ -638,7 +698,11 @@ mod tests {
     #[test]
     fn windows_lists_the_gpus_while_the_helper_is_down() {
         let mut feed = SensorFeed { state: SensorsState::Unavailable, ..Default::default() };
-        let card = OsGpu { dedicated_used_mb: Some(2000.0), dedicated_total_mb: 12_288.0, ..os_gpu(0x1, "NVIDIA GeForce RTX 3060", "nvidia", 55.0) };
+        let card = OsGpu {
+            dedicated_used_mb: Some(2000.0),
+            dedicated_total_mb: 12_288.0,
+            ..os_gpu(0x1, "NVIDIA GeForce RTX 3060", "nvidia", 55.0)
+        };
         add_os_gpus(&mut feed, &[card], 7.0);
         let gpu = SnapshotBuilder::default().build(&os(), &feed).gpu.unwrap();
         assert_eq!(gpu.name, "NVIDIA GeForce RTX 3060");

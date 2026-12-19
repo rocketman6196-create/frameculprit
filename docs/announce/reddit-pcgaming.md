@@ -7,7 +7,7 @@ I made a free performance monitor that tells you *why* your game stutters, not j
 **Body**
 
 Most overlays show FPS and temperatures, and leave you to guess what's wrong. I wanted something that says it
-plainly, so I built FrameCulprit (free, Windows 10/11): [website link]
+plainly, so I built FrameCulprit (free, Windows 10/11): https://frameculprit.pages.dev/
 
 What it does:
 
@@ -29,6 +29,6 @@ GitHub), and to ping a server if you pick one. The installer isn't code-signed y
 you; the website explains why and how to check the file.
 
 It was built and tested mostly on one PC [and by N beta testers], so AMD, Intel Arc and laptop reports are very
-welcome: [issues link]. Happy to answer anything here.
+welcome: https://github.com/rocketman6196-create/frameculprit/issues. Happy to answer anything here.
 
 [Screenshot: the dashboard with the bottleneck verdict]

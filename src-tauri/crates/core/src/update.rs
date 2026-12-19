@@ -74,7 +74,12 @@ pub fn friendly_error(detail: &str) -> String {
     } else if d.contains("404") || d.contains("not found") || d.contains("valid release json") {
         // GitHub answers 404 until the first release is published.
         "No release has been published yet.".into()
-    } else if d.contains("dns") || d.contains("connect") || d.contains("timed out") || d.contains("network") || d.contains("request") {
+    } else if d.contains("dns")
+        || d.contains("connect")
+        || d.contains("timed out")
+        || d.contains("network")
+        || d.contains("request")
+    {
         "Couldn't reach GitHub. Check your connection and try again.".into()
     } else {
         "Couldn't check for updates. Try again later.".into()
@@ -105,7 +110,10 @@ mod tests {
 
     #[test]
     fn errors_read_as_sentences() {
-        assert!(friendly_error("Could not fetch a valid release JSON from the remote: 404 Not Found").contains("No release"));
+        assert!(
+            friendly_error("Could not fetch a valid release JSON from the remote: 404 Not Found")
+                .contains("No release")
+        );
         assert!(friendly_error("Could not fetch a valid release JSON from the remote").contains("No release"));
         assert!(friendly_error("signature verification failed").contains("signature"));
         assert!(friendly_error("error sending request for url (https://github.com/..)").contains("connection"));

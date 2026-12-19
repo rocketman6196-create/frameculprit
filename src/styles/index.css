@@ -20,6 +20,7 @@
 @import "./features/clips.css";
 @import "./features/graph.css";
 @import "./features/bottleneck.css";
+@import "./features/dlss.css";
 @import "./features/apps.css";
 @import "./features/network.css";
 @import "./features/drives.css";

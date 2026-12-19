@@ -143,14 +143,14 @@ unsafe extern "system" fn on_event(record: *mut EVENT_RECORD) {
     let Some(sent) = direction(r.EventHeader.EventDescriptor.Id) else { return };
     let data = r.UserData as *const u32;
     let (pid, size) = unsafe { (data.read_unaligned(), data.add(1).read_unaligned()) };
-    if let Ok(mut b) = BYTES.lock() {
-        if let Some(map) = b.as_mut() {
-            let e = map.entry(pid).or_default();
-            if sent {
-                e.1 += size as u64;
-            } else {
-                e.0 += size as u64;
-            }
+    if let Ok(mut b) = BYTES.lock()
+        && let Some(map) = b.as_mut()
+    {
+        let e = map.entry(pid).or_default();
+        if sent {
+            e.1 += size as u64;
+        } else {
+            e.0 += size as u64;
         }
     }
 }

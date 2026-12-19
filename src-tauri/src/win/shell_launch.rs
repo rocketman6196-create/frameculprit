@@ -3,12 +3,13 @@
 //! one: ask the desktop's shell view for its `IShellDispatch2` and call `ShellExecute` on it.
 
 use windows::Win32::System::Com::{
-    CLSCTX_LOCAL_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize, IDispatch, IServiceProvider,
+    CLSCTX_LOCAL_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize, IDispatch,
+    IServiceProvider,
 };
 use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Shell::{
-    CSIDL_DESKTOP, IShellBrowser, IShellDispatch2, IShellFolderViewDual, IShellView, IShellWindows, SID_STopLevelBrowser,
-    SVGIO_BACKGROUND, SWC_DESKTOP, SWFO_NEEDDISPATCH, ShellWindows,
+    CSIDL_DESKTOP, IShellBrowser, IShellDispatch2, IShellFolderViewDual, IShellView, IShellWindows,
+    SID_STopLevelBrowser, SVGIO_BACKGROUND, SWC_DESKTOP, SWFO_NEEDDISPATCH, ShellWindows,
 };
 use windows::core::{BSTR, Interface};
 
@@ -29,7 +30,8 @@ unsafe fn launch_inner(path: &str, args: &str) -> windows::core::Result<()> {
         let windows: IShellWindows = CoCreateInstance(&ShellWindows, None, CLSCTX_LOCAL_SERVER)?;
         let desktop = VARIANT::from(CSIDL_DESKTOP as i32);
         let mut hwnd = 0i32;
-        let found: IDispatch = windows.FindWindowSW(&desktop, &VARIANT::default(), SWC_DESKTOP, &mut hwnd, SWFO_NEEDDISPATCH)?;
+        let found: IDispatch =
+            windows.FindWindowSW(&desktop, &VARIANT::default(), SWC_DESKTOP, &mut hwnd, SWFO_NEEDDISPATCH)?;
         let provider: IServiceProvider = found.cast()?;
         let browser: IShellBrowser = provider.QueryService(&SID_STopLevelBrowser)?;
         let view: IShellView = browser.QueryActiveShellView()?;
@@ -56,7 +58,8 @@ mod tests {
         let marker = std::env::temp_dir().join(format!("frameculprit-shell-{}.txt", std::process::id()));
         let _ = std::fs::remove_file(&marker);
         let ps = format!(r"{}\System32\WindowsPowerShell\v1.0\powershell.exe", std::env::var("WINDIR").unwrap());
-        let args = format!("-NoProfile -WindowStyle Hidden -Command \"Set-Content -Path '{}' -Value ok\"", marker.display());
+        let args =
+            format!("-NoProfile -WindowStyle Hidden -Command \"Set-Content -Path '{}' -Value ok\"", marker.display());
         super::launch(&ps, &args).unwrap();
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
         while !marker.exists() {

@@ -50,7 +50,7 @@ export function OverlaySettings({
           label="Overlay layout"
           value={overlay.preset}
           onChange={(preset) => set({ preset })}
-          options={(Object.keys(PRESET_LABEL) as Overlay["preset"][]).map((p) => ({ value: p, label: PRESET_LABEL[p].split(" ")[0] }))}
+          options={(Object.keys(PRESET_LABEL) as Overlay["preset"][]).map((p) => ({ value: p, label: PRESET_LABEL[p].split(" ")[0] ?? PRESET_LABEL[p] }))}
         />
       </Section>
 

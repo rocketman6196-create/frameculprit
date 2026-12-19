@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { FrameBatch } from "../bindings/FrameBatch";
 import type { Settings } from "../bindings/Settings";
 import type { Snapshot } from "../bindings/Snapshot";
+import { frameSplit } from "../lib/dlss";
 import { DASH, fps, sessionClock, tempShort } from "../lib/format";
 import { PRESETS, SPARK_WINDOW_MS, sparkBuckets } from "./model";
 
@@ -97,7 +98,10 @@ export function Overlay() {
   const unit = settings?.tempUnit ?? "c";
   const f = snapshot?.frames;
   const live = f?.state === "capturing" || f?.state === "paused";
+  const split = live ? frameSplit(f) : null;
+  const measuring = snapshot?.dlss.measuring;
   const ping = snapshot?.net.ping;
+  const alert = snapshot?.alerts[0];
 
   const tile = (key: "cpu" | "gpu" | "ram" | "ping") => {
     switch (key) {
@@ -148,10 +152,20 @@ export function Overlay() {
         </div>
       </div>
 
-      {snapshot && snapshot.alerts.length > 0 && (
+      {split && (
+        <div className="ov-note">
+          {split.rendered} rendered + {split.generated} generated
+        </div>
+      )}
+      {measuring && (
+        <div className="ov-status">
+          {measuring.countdown ? "Measuring in" : "Measuring FPS:"} <b>{Math.ceil(measuring.leftS)}</b> s
+        </div>
+      )}
+      {alert && (
         <div className="ov-alert" role="alert">
-          <b>{snapshot.alerts[0].title}</b>
-          {!parts.compact && <span>{snapshot.alerts[0].body}</span>}
+          <b>{alert.title}</b>
+          {!parts.compact && <span>{alert.body}</span>}
         </div>
       )}
       {snapshot?.clips.recording && (

@@ -136,7 +136,13 @@ mod tests {
     fn sanitizes() {
         let p = Profile {
             game_exe: " CS2.exe ".into(),
-            close_apps: vec!["Spotify".into(), "spotify.exe".into(), "OneDrive.exe".into(), "cs2.exe".into(), " ".into()],
+            close_apps: vec![
+                "Spotify".into(),
+                "spotify.exe".into(),
+                "OneDrive.exe".into(),
+                "cs2.exe".into(),
+                " ".into(),
+            ],
             close_until_end: vec!["onedrive.exe".into()],
             lower_priority: vec!["chrome".into()],
             power_plan: Some("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c".into()),
@@ -153,7 +159,10 @@ mod tests {
         assert!(p.power_plan.is_some());
         assert_eq!(p.fps_cap, None);
         assert_eq!(p.fan_set, None);
-        assert_eq!(Profile { power_plan: Some("not-a-guid".into()), ..Profile::default() }.sanitized().power_plan, None);
+        assert_eq!(
+            Profile { power_plan: Some("not-a-guid".into()), ..Profile::default() }.sanitized().power_plan,
+            None
+        );
     }
 
     #[test]
@@ -168,7 +177,10 @@ mod tests {
 
     #[test]
     fn resolves_game_then_default() {
-        let profiles = vec![Profile { fps_cap: Some(144), ..Profile::default() }, Profile { fps_cap: Some(237), ..Profile::for_game("cs2.exe") }];
+        let profiles = vec![
+            Profile { fps_cap: Some(144), ..Profile::default() },
+            Profile { fps_cap: Some(237), ..Profile::for_game("cs2.exe") },
+        ];
         assert_eq!(resolve("CS2.exe", &profiles).unwrap().fps_cap, Some(237));
         assert_eq!(resolve("r5apex.exe", &profiles).unwrap().fps_cap, Some(144));
         assert!(resolve("x.exe", &[]).is_none());

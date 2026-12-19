@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { CloseMode } from "../bindings/CloseMode";
 import type { CloseOutcome } from "../bindings/CloseOutcome";
+import type { DlssMode } from "../bindings/DlssMode";
 import type { DriverCapStatus } from "../bindings/DriverCapStatus";
 import type { FanSet } from "../bindings/FanSet";
 import type { FrameBatch } from "../bindings/FrameBatch";
@@ -9,6 +10,7 @@ import type { GpuTune } from "../bindings/GpuTune";
 import type { Link } from "../bindings/Link";
 import type { PowerPlan } from "../bindings/PowerPlan";
 import type { Profile } from "../bindings/Profile";
+import type { RecordingFile } from "../bindings/RecordingFile";
 import type { SessionReport } from "../bindings/SessionReport";
 import type { SessionReportView } from "../bindings/SessionReportView";
 import type { Settings } from "../bindings/Settings";
@@ -260,6 +262,26 @@ export async function setDriverCap(exe: string, fps: number | null): Promise<str
   return call<string>("set_driver_cap", { exe, fps }, QUIET);
 }
 
+// ---------- DLSS comparison ----------
+// Progress and results arrive in the snapshot's `dlss`.
+
+/** Measures the running game in one mode: a 5 s countdown, then 30 s of its frames. */
+export async function dlssMeasure(mode: DlssMode): Promise<void> {
+  if (!inTauri) return (await import("./mock")).mockDlss.measure(mode);
+  await call("dlss_measure", { mode });
+}
+
+export async function dlssCancel(): Promise<void> {
+  if (!inTauri) return (await import("./mock")).mockDlss.cancel();
+  await call("dlss_cancel");
+}
+
+/** Forgets the results of the game on show. */
+export async function dlssClear(): Promise<void> {
+  if (!inTauri) return (await import("./mock")).mockDlss.clear();
+  await call("dlss_clear");
+}
+
 // ---------- Clips ----------
 
 /** Saves the last seconds of the game (instant replay); returns the file. */
@@ -289,6 +311,30 @@ export async function pickClipsFolder(): Promise<string | null> {
 export async function revealClips(): Promise<void> {
   if (!inTauri) return;
   await call("reveal_clips");
+}
+
+/** FrameCulprit's recordings and replay clips in the clips folder, newest first. */
+export async function listRecordings(): Promise<RecordingFile[]> {
+  if (!inTauri) return (await import("./mock")).mockRecordings();
+  return call<RecordingFile[]>("list_recordings", undefined, QUIET);
+}
+
+/** Plays a recording in the user's own video player. Takes the file name from the list, never a path. */
+export async function openRecording(name: string): Promise<void> {
+  if (!inTauri) return;
+  await call("open_recording", { name }, QUIET);
+}
+
+/** Shows a recording in Explorer. */
+export async function revealRecording(name: string): Promise<void> {
+  if (!inTauri) return;
+  await call("reveal_recording", { name }, QUIET);
+}
+
+/** Moves a recording to the Recycle Bin. */
+export async function deleteRecording(name: string): Promise<void> {
+  if (!inTauri) return (await import("./mock")).mockDeleteRecording(name);
+  await call("delete_recording", { name }, QUIET);
 }
 
 // ---------- Tuning ----------

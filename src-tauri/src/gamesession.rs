@@ -9,12 +9,12 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use frameculprit_core::apps::protection;
+use frameculprit_core::csv::{self, SensorRow};
+use frameculprit_core::diagnostics::file_timestamp;
 use frameculprit_core::footprint::ProcessInfo;
 use frameculprit_core::model::{GameView, SessionStatus, Snapshot};
 use frameculprit_core::profile::{self, Profile};
 use frameculprit_core::ram::is_windows_process;
-use frameculprit_core::csv::{self, SensorRow};
-use frameculprit_core::diagnostics::file_timestamp;
 use frameculprit_core::session::{MIN_SESSION_S, RunEnv, SessionRecorder, SessionReport};
 use frameculprit_core::store::Store;
 use serde::{Deserialize, Serialize};
@@ -96,7 +96,8 @@ impl GameSessions {
                     match power::set_active(plan) {
                         Ok(()) => {
                             revert.power_plan = before;
-                            let name = power::list().into_iter().find(|x| &x.guid == plan).map_or(plan.clone(), |x| x.name);
+                            let name =
+                                power::list().into_iter().find(|x| &x.guid == plan).map_or(plan.clone(), |x| x.name);
                             actions.push(format!("Power plan: {name}"));
                         }
                         Err(e) => actions.push(e),
@@ -122,7 +123,9 @@ impl GameSessions {
             self.save_revert(&revert);
 
             // Closing waits for each app to exit, so it runs on its own thread and reports back.
-            let mut closes: Vec<(String, Vec<(u32, i64)>, bool)> = Vec::new();
+            // Each app to close: its name, its processes (PID and creation time) and whether it reopens after the game.
+            type Close = (String, Vec<(u32, i64)>, bool);
+            let mut closes: Vec<Close> = Vec::new();
             for (list, until_end) in [(&p.close_apps, false), (&p.close_until_end, true)] {
                 for name in list {
                     let key = name.to_ascii_lowercase();
@@ -173,12 +176,12 @@ impl GameSessions {
     }
 
     pub fn tick(&self, snapshot: &Snapshot) {
-        if let Ok(mut i) = self.inner.lock() {
-            if let Some(r) = i.running.as_mut() {
-                r.recorder.tick(snapshot);
-                if let Some(rows) = r.sensors.as_mut() {
-                    rows.push(SensorRow::from_snapshot(snapshot));
-                }
+        if let Ok(mut i) = self.inner.lock()
+            && let Some(r) = i.running.as_mut()
+        {
+            r.recorder.tick(snapshot);
+            if let Some(rows) = r.sensors.as_mut() {
+                rows.push(SensorRow::from_snapshot(snapshot));
             }
         }
     }
@@ -192,13 +195,15 @@ impl GameSessions {
         }) else {
             return;
         };
-        let profile_name = r.profile.as_ref().map(|p| if p.is_default() { "Default".to_owned() } else { r.game.name.clone() });
+        let profile_name =
+            r.profile.as_ref().map(|p| if p.is_default() { "Default".to_owned() } else { r.game.name.clone() });
         let mut report = r.recorder.finish(
             &r.game.exe,
             &r.game.name,
             r.game.detected_at_ms,
             ended_ms,
             &frames.frames,
+            frames.generated,
             frames.stutters,
             frames.causes,
             profile_name,
@@ -220,12 +225,8 @@ impl GameSessions {
                 Err(e) => log::warn!("{e}"),
             }
         }
-        let saved = self
-            .store
-            .lock()
-            .ok()
-            .and_then(|s| s.as_ref().and_then(|s| s.add_session(&report).ok()))
-            .unwrap_or(report);
+        let saved =
+            self.store.lock().ok().and_then(|s| s.as_ref().and_then(|s| s.add_session(&report).ok())).unwrap_or(report);
         if let Ok(mut i) = self.inner.lock() {
             i.last_report = Some(saved.clone());
         }
@@ -235,7 +236,13 @@ impl GameSessions {
         let Ok(i) = self.inner.lock() else { return SessionStatus::default() };
         let profile = i.running.as_ref().and_then(|r| r.profile.as_ref());
         SessionStatus {
-            profile: profile.map(|p| if p.is_default() { "Default".into() } else { i.running.as_ref().map_or(String::new(), |r| r.game.name.clone()) }),
+            profile: profile.map(|p| {
+                if p.is_default() {
+                    "Default".into()
+                } else {
+                    i.running.as_ref().map_or(String::new(), |r| r.game.name.clone())
+                }
+            }),
             actions: i.actions.clone(),
             cap_reminder: profile::cap_reminder(profile.and_then(|p| p.fps_cap), detected_cap, avg_fps),
             last_report: i.last_report.clone(),
@@ -280,7 +287,15 @@ mod tests {
         let path = dir.join("revert-after-game.json");
         let current = power::active().unwrap();
         // "Restore" the plan that's already active, so the test changes nothing on this PC.
-        std::fs::write(&path, serde_json::to_string(&Revert { power_plan: Some(current.clone()), priorities: vec![(u32::MAX - 3, 0, 0x20)] }).unwrap()).unwrap();
+        std::fs::write(
+            &path,
+            serde_json::to_string(&Revert {
+                power_plan: Some(current.clone()),
+                priorities: vec![(u32::MAX - 3, 0, 0x20)],
+            })
+            .unwrap(),
+        )
+        .unwrap();
         GameSessions::new(None, Some(path.clone()));
         assert!(!path.exists(), "the revert file is consumed");
         assert_eq!(power::active().unwrap(), current);

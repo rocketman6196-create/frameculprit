@@ -1,0 +1,5 @@
+# Everything on this site may be indexed.
+User-agent: *
+Allow: /
+
+Sitemap: https://frameculprit.pages.dev/sitemap.xml

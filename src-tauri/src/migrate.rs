@@ -39,7 +39,12 @@ const RENAMED: &str = "renamed-from-hitchwise.txt";
 pub fn from_hitchwise(identifier: &str) -> Report {
     let mut lines = Vec::new();
     // Release builds only, so a development build never touches what an installed copy registered.
-    if !cfg!(debug_assertions) && crate::win::autostart::rename_from(frameculprit_core::startup::FORMER_VALUE_NAME, frameculprit_core::startup::VALUE_NAME) {
+    if !cfg!(debug_assertions)
+        && crate::win::autostart::rename_from(
+            frameculprit_core::startup::FORMER_VALUE_NAME,
+            frameculprit_core::startup::VALUE_NAME,
+        )
+    {
         lines.push("handed the start-up entry over from the name Hitchwise".into());
     }
     for session in HITCHWISE_TRACE_SESSIONS {
@@ -47,7 +52,8 @@ pub fn from_hitchwise(identifier: &str) -> Report {
             lines.push(format!("stopped a trace session left running as {session}"));
         }
     }
-    let was_hitchwise = std::env::var_os("APPDATA").is_some_and(|roaming| first_start_after_rename(&PathBuf::from(roaming).join(identifier)));
+    let was_hitchwise = std::env::var_os("APPDATA")
+        .is_some_and(|roaming| first_start_after_rename(&PathBuf::from(roaming).join(identifier)));
     let notice = was_hitchwise
         .then(|| "Hitchwise is now called FrameCulprit. Nothing else changed: your settings, game profiles and session history are all here.".into());
     Report { lines, notice }
@@ -62,7 +68,10 @@ fn first_start_after_rename(config: &Path) -> bool {
     }
     let had_settings = config.join("settings.json").is_file();
     let _ = std::fs::create_dir_all(config);
-    let _ = std::fs::write(&marker, "FrameCulprit was called Hitchwise until version 1.1.0. This folder kept its name so nothing had to move.\n");
+    let _ = std::fs::write(
+        &marker,
+        "FrameCulprit was called Hitchwise until version 1.1.0. This folder kept its name so nothing had to move.\n",
+    );
     had_settings
 }
 
@@ -78,7 +87,10 @@ pub fn run(identifier: &str, database: &str) -> Option<Report> {
     let local = PathBuf::from(std::env::var_os("LOCALAPPDATA")?);
     // A copy under the old name is still running and may be writing these files: try again next time.
     if crate::win::instance::is_held(OLD_MUTEX) {
-        return Some(Report { lines: vec!["a copy under the old name is running; nothing moved yet".into()], notice: None });
+        return Some(Report {
+            lines: vec!["a copy under the old name is running; nothing moved yet".into()],
+            notice: None,
+        });
     }
     let mut report = copy(
         &Folders { config: roaming.join(OLD_IDENTIFIER), data: local.join(OLD_IDENTIFIER), database: OLD_DATABASE },
@@ -170,7 +182,10 @@ fn copy(old: &Folders, new: &Folders) -> Option<Report> {
     );
     Some(Report {
         lines,
-        notice: Some("FrameSense is now FrameCulprit. Your settings, game profiles and session history were carried over.".into()),
+        notice: Some(
+            "FrameSense is now FrameCulprit. Your settings, game profiles and session history were carried over."
+                .into(),
+        ),
     })
 }
 
@@ -242,7 +257,9 @@ mod tests {
         std::fs::write(old.config.join("settings.json"), before).unwrap();
 
         copy(&old, &new).expect("there was something to move");
-        let moved = frameculprit_core::settings::Settings::from_json(&std::fs::read_to_string(new.config.join("settings.json")).unwrap());
+        let moved = frameculprit_core::settings::Settings::from_json(
+            &std::fs::read_to_string(new.config.join("settings.json")).unwrap(),
+        );
         assert_eq!(moved.accent, frameculprit_core::settings::default_accent());
         assert_eq!(moved.temp_unit, frameculprit_core::settings::TempUnit::F);
         assert_eq!(std::fs::read_to_string(old.config.join("settings.json")).unwrap(), before);

@@ -12,11 +12,13 @@ use frameculprit_core::overlay::{WIDTH, place};
 use frameculprit_core::settings::OverlaySettings;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use windows::Win32::Foundation::{HWND, POINT};
-use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint, MonitorFromRect};
+use windows::Win32::Graphics::Gdi::{
+    GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint, MonitorFromRect,
+};
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetWindowLongPtrW, HWND_TOPMOST, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SetWindowLongPtrW, SetWindowPos,
-    ShowWindow, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    GWL_EXSTYLE, GetWindowLongPtrW, HWND_TOPMOST, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SetWindowLongPtrW,
+    SetWindowPos, ShowWindow, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
 };
 
 pub const LABEL: &str = "overlay";
@@ -82,10 +84,11 @@ impl Overlay {
                 show(&w, false);
             }
             s.visible = false;
-        } else if want && moved {
-            if let Some(w) = self.app.get_webview_window(LABEL) {
-                self.position(&w, &s);
-            }
+        } else if want
+            && moved
+            && let Some(w) = self.app.get_webview_window(LABEL)
+        {
+            self.position(&w, &s);
         }
     }
 
@@ -110,12 +113,14 @@ impl Overlay {
             s.panel_mode = false;
             // Minimising hands focus back to the window underneath, normally the game.
             let _ = main.minimize();
-            if s.game && s.settings.enabled && !s.blocked {
-                if let Some(w) = self.window() {
-                    self.position(&w, &s);
-                    show(&w, true);
-                    s.visible = true;
-                }
+            if s.game
+                && s.settings.enabled
+                && !s.blocked
+                && let Some(w) = self.window()
+            {
+                self.position(&w, &s);
+                show(&w, true);
+                s.visible = true;
             }
         }
     }
@@ -175,10 +180,7 @@ impl Overlay {
     fn position(&self, w: &WebviewWindow, s: &State) {
         let Ok(hwnd) = w.hwnd() else { return };
         let (monitor, scale) = monitor_and_scale(s.monitor);
-        let size = (
-            (WIDTH * scale).round() as u32,
-            (s.height.unwrap_or(INITIAL_HEIGHT) * scale).round() as u32,
-        );
+        let size = ((WIDTH * scale).round() as u32, (s.height.unwrap_or(INITIAL_HEIGHT) * scale).round() as u32);
         let (x, y) = place(s.settings.corner, monitor, size, scale);
         unsafe {
             let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), x, y, size.0 as i32, size.1 as i32, SWP_NOACTIVATE);

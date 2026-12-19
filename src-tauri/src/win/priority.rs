@@ -18,7 +18,8 @@ pub fn set(pid: u32, created: i64, class: u32) -> Option<u32> {
 fn change(pid: u32, created: i64, class: u32, only_lower: bool) -> Option<u32> {
     unsafe {
         let h = OpenProcess(PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
-        let (mut c, mut e, mut k, mut u) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+        let (mut c, mut e, mut k, mut u) =
+            (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
         let same = GetProcessTimes(h, &mut c, &mut e, &mut k, &mut u).is_ok()
             && (((c.dwHighDateTime as i64) << 32) | c.dwLowDateTime as i64) == created;
         let before = GetPriorityClass(h);
@@ -41,7 +42,10 @@ mod tests {
 
     #[test]
     fn lowers_and_restores_a_child_process() {
-        let mut child = std::process::Command::new("powershell").args(["-NoProfile", "-Command", "Start-Sleep 20"]).spawn().unwrap();
+        let mut child = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-Command", "Start-Sleep 20"])
+            .spawn()
+            .unwrap();
         let pid = child.id();
         let created = loop {
             let mut nt = super::super::ntquery::NtQuery::new();
@@ -55,5 +59,6 @@ mod tests {
         assert_eq!(lower(pid, created), None, "already lowered: nothing to restore twice");
         assert_eq!(set(pid, created, before), Some(BELOW_NORMAL_PRIORITY_CLASS.0));
         let _ = child.kill();
+        let _ = child.wait();
     }
 }

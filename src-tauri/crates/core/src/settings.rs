@@ -16,8 +16,9 @@ pub struct Accent {
 /// The colours the accent picker offers; the first is the default. `data/accents.json` is the one list: the
 /// window's Settings page reads the same file.
 pub fn accents() -> &'static [Accent] {
-    static LIST: std::sync::LazyLock<Vec<Accent>> =
-        std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../data/accents.json")).expect("accents.json is a list of colours"));
+    static LIST: std::sync::LazyLock<Vec<Accent>> = std::sync::LazyLock::new(|| {
+        serde_json::from_str(include_str!("../data/accents.json")).expect("accents.json is a list of colours")
+    });
     &LIST
 }
 
@@ -69,7 +70,8 @@ pub enum OverlayPreset {
     EsportsMinimal,
     /// Big, readable numbers on a solid panel for viewers: FPS, 1% low, sparkline, CPU ° and GPU °.
     Streamer,
-    /// Everything: frame time, loads, stutters and present mode too.
+    /// Everything: frame time, loads, stutters and present mode too. Shown as "Everything"; the stored name is from
+    /// before benchmarks were removed and stays so saved settings keep loading.
     BenchmarkNerd,
 }
 
@@ -184,7 +186,8 @@ impl Settings {
         if self.ping_host.is_none() {
             self.ping_label = None;
         }
-        self.ping_label = self.ping_label.map(|l| l.trim().chars().take(40).collect()).filter(|l: &String| !l.is_empty());
+        self.ping_label =
+            self.ping_label.map(|l| l.trim().chars().take(40).collect()).filter(|l: &String| !l.is_empty());
         self.overlay.hotkey = crate::hotkey::normalize(&self.overlay.hotkey);
         self.alerts = self.alerts.sanitized();
         self.clips = self.clips.sanitized();
@@ -213,7 +216,9 @@ impl Settings {
             return LoadedSettings { settings: settings.sanitized(), dropped: Vec::new(), unreadable: false };
         }
         let unreadable = || LoadedSettings { settings: Settings::default(), dropped: Vec::new(), unreadable: true };
-        let Ok(serde_json::Value::Object(file)) = serde_json::from_str::<serde_json::Value>(json) else { return unreadable() };
+        let Ok(serde_json::Value::Object(file)) = serde_json::from_str::<serde_json::Value>(json) else {
+            return unreadable();
+        };
         let Ok(mut root) = serde_json::to_value(Settings::default()) else { return unreadable() };
         let mut dropped = Vec::new();
         let mut path = Vec::new();
@@ -242,7 +247,9 @@ impl LoadedSettings {
     /// A sentence for the user when something was lost, naming the backup copy of the original file.
     pub fn problem(&self, backup: &str) -> Option<String> {
         if self.unreadable {
-            Some(format!("The settings file couldn't be read, so every setting is back to its default. The original was kept as {backup}."))
+            Some(format!(
+                "The settings file couldn't be read, so every setting is back to its default. The original was kept as {backup}."
+            ))
         } else if self.dropped.is_empty() {
             None
         } else {
@@ -348,12 +355,8 @@ mod tests {
 
     #[test]
     fn round_trips_through_json() {
-        let s = Settings {
-            temp_unit: TempUnit::F,
-            accent: "#A78BFA".into(),
-            disable_driver: true,
-            ..Default::default()
-        };
+        let s =
+            Settings { temp_unit: TempUnit::F, accent: "#A78BFA".into(), disable_driver: true, ..Default::default() };
         let json = serde_json::to_string(&s).unwrap();
         assert!(json.contains(r#""tempUnit":"f""#));
         assert_eq!(Settings::from_json(&json), s);
@@ -368,7 +371,8 @@ mod tests {
         assert!(s.check_updates, "update checks are on unless turned off");
         assert!(!s.log_sessions_csv, "session CSV logging is opt-in");
         // Benchmarks were removed in 1.2.0: a file that still has their settings loads as if it didn't.
-        let old = Settings::load_json(r#"{"overlay":{"hotkey":"Alt+B"},"benchmark":{"hotkey":"alt+b","durationS":60}}"#);
+        let old =
+            Settings::load_json(r#"{"overlay":{"hotkey":"Alt+B"},"benchmark":{"hotkey":"alt+b","durationS":60}}"#);
         assert_eq!(old.settings.overlay.hotkey, "Alt+B");
         assert!(old.dropped.is_empty() && !old.unreadable, "{:?}", old.dropped);
         assert!(!serde_json::to_string(&old.settings).unwrap().contains(r#""benchmark""#));
@@ -380,7 +384,11 @@ mod tests {
         assert_eq!(list[0].name, "Volt");
         for a in list {
             assert!(a.value.len() == 7 && a.value.starts_with('#'), "{} isn't #RRGGBB", a.value);
-            assert!(a.value[1..].chars().all(|c| c.is_ascii_digit() || ('A'..='F').contains(&c)), "{} isn't upper-case hex", a.value);
+            assert!(
+                a.value[1..].chars().all(|c| c.is_ascii_digit() || ('A'..='F').contains(&c)),
+                "{} isn't upper-case hex",
+                a.value
+            );
             assert!(!a.name.is_empty());
         }
         let mut values: Vec<&str> = list.iter().map(|a| a.value.as_str()).collect();
@@ -390,7 +398,8 @@ mod tests {
 
     #[test]
     fn settings_from_the_old_name_start_with_the_new_accent() {
-        let moved = with_new_look(r##"{"tempUnit":"f","accent":"#3ec6ff","defaultMode":"pro","somethingNewer":[1]}"##).unwrap();
+        let moved =
+            with_new_look(r##"{"tempUnit":"f","accent":"#3ec6ff","defaultMode":"pro","somethingNewer":[1]}"##).unwrap();
         let s = Settings::from_json(&moved);
         assert_eq!((s.accent.as_str(), s.temp_unit), ("#C8F031", TempUnit::F), "only the accent changes");
         assert!(moved.contains("somethingNewer"), "keys this version doesn't know are kept");
@@ -428,7 +437,8 @@ mod tests {
     #[test]
     fn ping_target_is_off_by_default_and_validated() {
         assert_eq!(Settings::default().ping_host, None);
-        let s = Settings::from_json(r#"{"pingHost":" dynamodb.ap-southeast-1.amazonaws.com ","pingLabel":"Singapore"}"#);
+        let s =
+            Settings::from_json(r#"{"pingHost":" dynamodb.ap-southeast-1.amazonaws.com ","pingLabel":"Singapore"}"#);
         assert_eq!(s.ping_host.as_deref(), Some("dynamodb.ap-southeast-1.amazonaws.com"));
         assert_eq!(s.ping_label.as_deref(), Some("Singapore"));
         let s = Settings::from_json(r#"{"pingHost":"bad host;x","pingLabel":"x"}"#);
@@ -441,7 +451,9 @@ mod tests {
         assert!(s.overlay.enabled);
         assert_eq!(s.overlay.corner, Corner::TopLeft);
         assert_eq!(s.overlay.hotkey, "Alt+F");
-        let s = Settings::from_json(r#"{"overlay":{"corner":"bottomRight","preset":"esportsMinimal","hotkey":"shift+ctrl+o"}}"#);
+        let s = Settings::from_json(
+            r#"{"overlay":{"corner":"bottomRight","preset":"esportsMinimal","hotkey":"shift+ctrl+o"}}"#,
+        );
         assert_eq!((s.overlay.corner, s.overlay.preset), (Corner::BottomRight, OverlayPreset::EsportsMinimal));
         assert_eq!(s.overlay.hotkey, "Ctrl+Shift+O");
         assert!(s.overlay.enabled, "missing fields keep their defaults");
@@ -458,8 +470,16 @@ mod tests {
     #[test]
     fn invalid_accent_and_garbage_fall_back() {
         assert_eq!(Settings::from_json(r##"{"accent":"#123456"}"##).accent, "#C8F031");
-        assert_eq!(Settings::from_json(r##"{"accent":"#a78bfa"}"##).accent, "#A78BFA", "stored the way the list spells it");
-        assert_eq!(Settings::from_json(r##"{"accent":"#B6F24A"}"##).accent, "#C8F031", "a colour that is no longer offered");
+        assert_eq!(
+            Settings::from_json(r##"{"accent":"#a78bfa"}"##).accent,
+            "#A78BFA",
+            "stored the way the list spells it"
+        );
+        assert_eq!(
+            Settings::from_json(r##"{"accent":"#B6F24A"}"##).accent,
+            "#C8F031",
+            "a colour that is no longer offered"
+        );
         assert_eq!(Settings::from_json("not json"), Settings::default());
         let loaded = Settings::load_json("not json");
         assert!(loaded.unreadable);
@@ -481,7 +501,11 @@ mod tests {
         assert_eq!(s.temp_unit, TempUnit::F);
         assert_eq!(s.ping_host.as_deref(), Some("example.com"));
         assert_eq!(s.protected_apps, vec!["Spotify.exe".to_owned()]);
-        assert_eq!((s.overlay.preset, s.overlay.enabled), (OverlayPreset::Streamer, false), "the rest of the overlay block is kept");
+        assert_eq!(
+            (s.overlay.preset, s.overlay.enabled),
+            (OverlayPreset::Streamer, false),
+            "the rest of the overlay block is kept"
+        );
         assert_eq!(s.overlay.corner, Corner::TopLeft, "the corner that couldn't be read is the default");
         assert!(!s.start_with_windows);
         assert_eq!(s.custom_games.iter().map(|g| g.exe.as_str()).collect::<Vec<_>>(), ["a.exe", "b.exe"]);

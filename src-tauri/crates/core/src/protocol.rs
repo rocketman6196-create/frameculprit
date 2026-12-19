@@ -197,7 +197,9 @@ fn lenient<'de, D: Deserializer<'de>, T: DeserializeOwned>(d: D) -> Result<Optio
 
 /// A reading the sidecar sends as a signed number: below zero means it doesn't know.
 fn known<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u32>, D::Error> {
-    Ok(Option::<f64>::deserialize(d)?.filter(|v| v.is_finite() && *v >= 0.0).map(|v| v.round().min(u32::MAX as f64) as u32))
+    Ok(Option::<f64>::deserialize(d)?
+        .filter(|v| v.is_finite() && *v >= 0.0)
+        .map(|v| v.round().min(u32::MAX as f64) as u32))
 }
 
 /// A fan speed limit, kept within 0 to 100 %.
@@ -359,7 +361,10 @@ mod tests {
     fn commands_are_one_line_each() {
         let line = command_line(&Command::Apply {
             gpu: Some(GpuApply { index: 0, seq: 2, power_limit_w: None, core_offset_mhz: 50, mem_offset_mhz: 0 }),
-            fans: vec![FanApply { id: "nvml/0".into(), pct: Some(40) }, FanApply { id: "/lpc/nct6798d/0/control/1".into(), pct: None }],
+            fans: vec![
+                FanApply { id: "nvml/0".into(), pct: Some(40) },
+                FanApply { id: "/lpc/nct6798d/0/control/1".into(), pct: None },
+            ],
         });
         assert_eq!(
             line,

@@ -172,8 +172,22 @@ pub fn evaluate(facts: &SetupFacts, now_ms: f64) -> SetupReport {
     SetupReport { problems: count(CheckStatus::Problem), tips: count(CheckStatus::Tip), checks, ran_at_ms: now_ms }
 }
 
-fn check(id: impl Into<String>, area: &str, status: CheckStatus, title: impl Into<String>, detail: impl Into<String>) -> SetupCheck {
-    SetupCheck { id: id.into(), area: area.into(), status, title: title.into(), detail: detail.into(), fix: None, page: None }
+fn check(
+    id: impl Into<String>,
+    area: &str,
+    status: CheckStatus,
+    title: impl Into<String>,
+    detail: impl Into<String>,
+) -> SetupCheck {
+    SetupCheck {
+        id: id.into(),
+        area: area.into(),
+        status,
+        title: title.into(),
+        detail: detail.into(),
+        fix: None,
+        page: None,
+    }
 }
 
 impl SetupCheck {
@@ -237,7 +251,13 @@ fn display_checks(facts: &SetupFacts, out: &mut Vec<SetupCheck>) {
     let fix = "Plug the monitor into a port on the graphics card: the separate row of ports lower down on the back of \
                the PC, not the ones next to USB on the motherboard.";
     if on_igpu.is_empty() {
-        out.push(check("ports", "Display", CheckStatus::Ok, format!("Monitors are plugged into the {}", short_gpu(&card.name)), "Games draw on the graphics card and show directly on your screen."));
+        out.push(check(
+            "ports",
+            "Display",
+            CheckStatus::Ok,
+            format!("Monitors are plugged into the {}", short_gpu(&card.name)),
+            "Games draw on the graphics card and show directly on your screen.",
+        ));
     } else if on_igpu.len() == placed.len() && desktop {
         let (monitor, igpu) = on_igpu[0];
         out.push(
@@ -443,24 +463,32 @@ pub fn rated_mts_from_part(part: &str) -> Option<u32> {
 
     // Four digits followed by the timings: C36, J3038, HC38, CL16, Z30 (Corsair's EXPO kits).
     for &(s, e) in &runs {
-        if e - s == 4 && matches!(next(e), Some(b'C' | b'J' | b'H' | b'Z')) {
-            if let Some(v) = value(s, e).filter(|v| (1600..=10_000).contains(v)) {
-                return Some(v);
-            }
+        if e - s == 4
+            && matches!(next(e), Some(b'C' | b'J' | b'H' | b'Z'))
+            && let Some(v) = value(s, e).filter(|v| (1600..=10_000).contains(v))
+        {
+            return Some(v);
         }
     }
     // Kingston FURY and HyperX: KF/HX, the generation digit, two digits of speed, then C.
-    if (p.starts_with("KF") || p.starts_with("HX")) && b.len() > 5 && b[5] == b'C' && p[2..5].bytes().all(|c| c.is_ascii_digit()) {
-        if let Some(v) = value(3, 5) {
-            return Some(v * 100);
-        }
+    if (p.starts_with("KF") || p.starts_with("HX"))
+        && b.len() > 5
+        && b[5] == b'C'
+        && p[2..5].bytes().all(|c| c.is_ascii_digit())
+        && let Some(v) = value(3, 5)
+    {
+        return Some(v * 100);
     }
     // Two digits after a letter, then C and two digits of latency: Crucial's "G32C16".
     for &(s, e) in &runs {
-        if e - s == 2 && s > 0 && b[s - 1].is_ascii_alphabetic() && next(e) == Some(b'C') && b.get(e + 1).is_some_and(|c| c.is_ascii_digit()) {
-            if let Some(v) = value(s, e).filter(|v| (16..=96).contains(v)) {
-                return Some(v * 100);
-            }
+        if e - s == 2
+            && s > 0
+            && b[s - 1].is_ascii_alphabetic()
+            && next(e) == Some(b'C')
+            && b.get(e + 1).is_some_and(|c| c.is_ascii_digit())
+            && let Some(v) = value(s, e).filter(|v| (16..=96).contains(v))
+        {
+            return Some(v * 100);
         }
     }
     None
@@ -492,10 +520,10 @@ fn letter_after(text: &str, word: &str) -> Option<char> {
         }
         let rest = text[from..].trim_start_matches([' ', '-', '_']);
         let mut c = rest.chars();
-        if let Some(l @ 'A'..='H') = c.next() {
-            if !c.next().is_some_and(|n| n.is_ascii_alphabetic()) {
-                return Some(l);
-            }
+        if let Some(l @ 'A'..='H') = c.next()
+            && !c.next().is_some_and(|n| n.is_ascii_alphabetic())
+        {
+            return Some(l);
         }
     }
     None
@@ -515,7 +543,13 @@ fn slot_letter(text: &str, word: &str) -> Option<char> {
 fn memory_checks(modules: &[MemoryModule], out: &mut Vec<SetupCheck>) {
     let modules: Vec<&MemoryModule> = modules.iter().filter(|m| m.size_mb > 0).collect();
     if modules.is_empty() {
-        out.push(check("ram-speed", "Memory", CheckStatus::Unknown, "RAM speed", "Windows didn't report the memory modules."));
+        out.push(check(
+            "ram-speed",
+            "Memory",
+            CheckStatus::Unknown,
+            "RAM speed",
+            "Windows didn't report the memory modules.",
+        ));
         return;
     }
     let kind = modules.iter().find_map(|m| m.kind.clone()).unwrap_or_else(|| "RAM".into());
@@ -563,7 +597,8 @@ fn memory_checks(modules: &[MemoryModule], out: &mut Vec<SetupCheck>) {
         (Some(now), _) => check("ram-speed", "Memory", CheckStatus::Ok, format!("RAM runs at {now} MT/s"), format!("Above {kind}'s standard speed: XMP/EXPO is on, or the modules are rated this fast.")),
     });
 
-    let keys: Option<Vec<String>> = modules.iter().map(|m| channel_key(m.device_locator.as_deref(), m.bank_locator.as_deref())).collect();
+    let keys: Option<Vec<String>> =
+        modules.iter().map(|m| channel_key(m.device_locator.as_deref(), m.bank_locator.as_deref())).collect();
     let more = "a second, identical module usually raises frame rate in CPU-heavy games, often by a lot.";
     out.push(match (modules.len(), keys) {
         (1, _) => check(
@@ -622,8 +657,14 @@ fn windows_checks(facts: &SetupFacts, out: &mut Vec<SetupCheck>) {
             "The Power saver plan is on",
             "It keeps the processor slow to save energy, which lowers frame rate and 1% lows.",
         )
-        .fix("Control Panel → Power Options → Balanced (or a profile in FrameCulprit can switch plans while you play).", Some(SettingsPage::Power))
-    } else if p.overlay_guid.as_deref() == Some(OVERLAY_EFFICIENCY) && guid != Some(HIGH_PERFORMANCE) && guid != Some(ULTIMATE) {
+        .fix(
+            "Control Panel → Power Options → Balanced (or a profile in FrameCulprit can switch plans while you play).",
+            Some(SettingsPage::Power),
+        )
+    } else if p.overlay_guid.as_deref() == Some(OVERLAY_EFFICIENCY)
+        && guid != Some(HIGH_PERFORMANCE)
+        && guid != Some(ULTIMATE)
+    {
         check(
             "power",
             "Windows",
@@ -633,7 +674,13 @@ fn windows_checks(facts: &SetupFacts, out: &mut Vec<SetupCheck>) {
         )
         .fix("Settings → System → Power → Power mode: Balanced or Best performance.", Some(SettingsPage::Power))
     } else {
-        check("power", "Windows", CheckStatus::Ok, format!("Power plan: {plan}"), "Balanced is fine for games on current processors; High performance gains little.")
+        check(
+            "power",
+            "Windows",
+            CheckStatus::Ok,
+            format!("Power plan: {plan}"),
+            "Balanced is fine for games on current processors; High performance gains little.",
+        )
     });
 
     out.push(if facts.game_mode == Some(false) {
@@ -737,7 +784,9 @@ pub fn semicolon_flag(settings: &str, key: &str) -> Option<bool> {
 /// Memory modules from the raw SMBIOS table (`GetSystemFirmwareTable('RSMB')`): an 8-byte header, then the
 /// structures. Empty slots (size 0) are left out.
 pub fn smbios_memory(raw: &[u8]) -> Vec<MemoryModule> {
-    let Some(len) = raw.get(4..8).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize) else { return Vec::new() };
+    let Some(len) = raw.get(4..8).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize) else {
+        return Vec::new();
+    };
     let table = &raw[8..raw.len().min(8 + len)];
     let mut out = Vec::new();
     let mut at = 0;
@@ -831,7 +880,15 @@ mod tests {
     }
 
     fn monitor(name: &str, hz: f64, max: Option<u32>, adapter: &GpuFacts) -> MonitorFacts {
-        MonitorFacts { name: name.into(), width: 2560, height: 1440, current_hz: hz, max_hz: max, adapter: Some(adapter.instance_id.clone()), ..Default::default() }
+        MonitorFacts {
+            name: name.into(),
+            width: 2560,
+            height: 1440,
+            current_hz: hz,
+            max_hz: max,
+            adapter: Some(adapter.instance_id.clone()),
+            ..Default::default()
+        }
     }
 
     fn ddr5(locator: &str, part: &str, max: u32, configured: u32) -> MemoryModule {
@@ -850,8 +907,16 @@ mod tests {
         SetupFacts {
             monitors: vec![monitor("DELL S2721DGF", 143.97, Some(144), &rtx())],
             gpus: vec![uhd(), rtx()],
-            memory: vec![ddr5("DDR5-A1", "CMK32GX5M2B6000C36", 4800, 6000), ddr5("DDR5-B1", "CMK32GX5M2B6000C36", 4800, 6000)],
-            power: PowerFacts { plan_guid: Some("381b4222-f694-41f0-9685-ff5bb260df2e".into()), plan_name: Some("Balanced".into()), has_battery: Some(false), ..Default::default() },
+            memory: vec![
+                ddr5("DDR5-A1", "CMK32GX5M2B6000C36", 4800, 6000),
+                ddr5("DDR5-B1", "CMK32GX5M2B6000C36", 4800, 6000),
+            ],
+            power: PowerFacts {
+                plan_guid: Some("381b4222-f694-41f0-9685-ff5bb260df2e".into()),
+                plan_name: Some("Balanced".into()),
+                has_battery: Some(false),
+                ..Default::default()
+            },
             system_drive: Some(('C', 1000 * GB as u64, 400 * GB as u64)),
             ..Default::default()
         }
@@ -944,7 +1009,10 @@ mod tests {
             m.configured_mts = Some(4800);
         }
         let c = find(&evaluate(&f, NOW), "ram-speed").clone();
-        assert_eq!((c.status, c.title.as_str()), (CheckStatus::Problem, "RAM runs at 4800 MT/s, below its rated 6000 MT/s"));
+        assert_eq!(
+            (c.status, c.title.as_str()),
+            (CheckStatus::Problem, "RAM runs at 4800 MT/s, below its rated 6000 MT/s")
+        );
         assert!(c.detail.contains("DDR5 (CMK32GX5M2B6000C36)"), "{}", c.detail);
 
         // A plain part number: the speed alone says it's probably at the standard speed.
@@ -967,7 +1035,10 @@ mod tests {
         f.memory = vec![ddr5("ChannelA-DIMM1", "x", 4800, 4800), ddr5("ChannelA-DIMM2", "x", 4800, 4800)];
         assert_eq!(find(&evaluate(&f, NOW), "ram-channels").title, "All 2 RAM modules are on one channel");
         // Intel DDR5: both on "ChannelA", but of different controllers.
-        f.memory = vec![ddr5("Controller0-ChannelA-DIMM1", "x", 4800, 4800), ddr5("Controller1-ChannelA-DIMM1", "x", 4800, 4800)];
+        f.memory = vec![
+            ddr5("Controller0-ChannelA-DIMM1", "x", 4800, 4800),
+            ddr5("Controller1-ChannelA-DIMM1", "x", 4800, 4800),
+        ];
         assert_eq!(find(&evaluate(&f, NOW), "ram-channels").status, CheckStatus::Ok);
         // No channel in the locators: assume the board's usual pairing.
         f.memory = vec![ddr5("DIMM 0", "x", 4800, 4800), ddr5("DIMM 1", "x", 4800, 4800)];
@@ -1081,7 +1152,10 @@ mod tests {
         );
         assert_eq!(vendor_from_instance(r"PCI\VEN_10DE&DEV_2504"), Some(NVIDIA));
         assert_eq!(vendor_from_instance(r"ROOT\DISPLAY\0000"), None);
-        assert_eq!(semicolon_flag("VRROptimizeEnable=0;SwapEffectUpgradeEnable=1;", "SwapEffectUpgradeEnable"), Some(true));
+        assert_eq!(
+            semicolon_flag("VRROptimizeEnable=0;SwapEffectUpgradeEnable=1;", "SwapEffectUpgradeEnable"),
+            Some(true)
+        );
         assert_eq!(semicolon_flag("VRROptimizeEnable=0;", "SwapEffectUpgradeEnable"), None);
     }
 
@@ -1151,6 +1225,9 @@ mod tests {
             }
         );
         // Extended size; the extended configured speed is zero, so it reads as unknown.
-        assert_eq!((m[1].size_mb, m[1].kind.as_deref(), m[1].max_mts, m[1].configured_mts), (32768, Some("DDR4"), Some(3200), None));
+        assert_eq!(
+            (m[1].size_mb, m[1].kind.as_deref(), m[1].max_mts, m[1].configured_mts),
+            (32768, Some("DDR4"), Some(3200), None)
+        );
     }
 }

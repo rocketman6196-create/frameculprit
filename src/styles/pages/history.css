@@ -6,7 +6,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .history button {
@@ -19,16 +19,23 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
+  box-shadow: var(--edge-hi), var(--shadow-1);
   color: var(--text-2);
   font-size: var(--text-md);
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+  transition:
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
 }
 
 .history button:hover {
   border-color: var(--accent-line);
   background: var(--surface-2);
+  box-shadow: var(--edge-hi), var(--shadow-lift);
+  transform: translateY(-1px);
 }
 
 .history button.picked {
@@ -104,5 +111,53 @@
   }
   .h-none {
     grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Recordings: one row per file, with its own buttons ---------- */
+
+.rec-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rec-list li {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.6fr) minmax(120px, 1fr) 72px 72px auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--text-md);
+}
+
+.rec-list .h-length,
+.rec-list .h-num {
+  text-align: right;
+}
+
+.rec-actions {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+@container page (max-width: 899px) {
+  .rec-list li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .rec-list .h-game,
+  .rec-actions {
+    grid-column: 1 / -1;
+  }
+  .rec-actions {
+    justify-content: flex-start;
   }
 }

@@ -1,7 +1,7 @@
 # Announcement drafts
 
-Drafts for when 1.0.0 is out and the beta tables in [BETA-TESTING.md](../BETA-TESTING.md) have results. Replace
-everything in `[brackets]` before posting.
+Drafts for announcing FrameCulprit. The links are real; replace what's still in `[brackets]` (screenshots, a
+tester count once [BETA-TESTING.md](../BETA-TESTING.md) has results) before posting.
 
 **Read each community's rules the day you post.** Most subreddits limit self-promotion (often to a share of your
 posts, or to a weekly thread), and some ban it outright: r/buildapc, for example, isn't a place to announce your
@@ -13,7 +13,8 @@ Be exact about what's been tested: name only the hardware and games someone has 
 - [reddit-pcgaming.md](reddit-pcgaming.md): launch post (also fits r/pcmasterrace's self-promotion rules if it
   allows them that week)
 - [discord.md](discord.md): short post for Discord servers and a pinned message for your own
-- [beta-call.md](beta-call.md): asking for testers before launch (AMD, Intel, laptops, Windows 10)
+- [beta-call.md](beta-call.md): asking for testers on hardware it hasn't run on yet (AMD, Intel, laptops,
+  Windows 10)
 - [launch-video/](launch-video/): the vertical launch video (1080 x 1920, 34 s, no music) for Shorts, Reels and
   TikTok. `node docs/announce/launch-video/render.mjs` draws [video.html](launch-video/video.html) frame by frame
   in headless Edge and encodes it with ffmpeg into `frameculprit-launch-vertical.mp4` beside it (not in git).

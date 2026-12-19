@@ -18,10 +18,13 @@ replayReadyS: number, recording: boolean, recordingS: number,
 fps: number, 
 /**
  * New frames that went to the encoder in the last second, while capturing. Below `fps` when the game or the
- * monitor is slower, or when the picture didn't change; the encoder then repeats frames to fill the file's
- * rate (measured: 144 asked on a 60 Hz screen gave a 144 FPS file with 60 new frames a second).
+ * monitor is slower, or when the picture didn't change; pictures are then repeated to fill the file's rate.
  */
 captureFps: number | null, 
+/**
+ * How often the screen the game is on shows a new picture, per second. With no game, the main screen.
+ */
+screenHz: number | null, 
 /**
  * The clip or recording saved most recently (full path).
  */

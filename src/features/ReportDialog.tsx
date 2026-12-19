@@ -85,7 +85,17 @@ export function ReportDialog() {
         <p className="muted">Frame timing was off for this session, so there are no FPS numbers. Temperatures and RAM are below.</p>
       ) : (
         <div className="tiles report-tiles">
-          <Tile label="Average" value={fps(r.avgFps)} unit="fps" explain="Average FPS over the whole run." />
+          <Tile
+            label="Average"
+            value={fps(r.avgFps)}
+            unit="fps"
+            caption={r.renderedFps != null ? `${fps(r.renderedFps)} rendered` : undefined}
+            explain={
+              r.renderedFps != null
+                ? "Average FPS on screen over the whole run, with the frames Frame Generation added. The lows and stutters are of rendered frames."
+                : "Average FPS over the whole run."
+            }
+          />
           <Tile label="1% low" value={fps(r.low1Fps)} unit="fps" explain="The frame rate of the slowest 1% of frames." />
           <Tile label="0.1% low" value={fps(r.low01Fps)} unit="fps" explain="The rarest, worst hitches." />
           <Tile

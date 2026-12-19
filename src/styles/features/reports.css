@@ -10,11 +10,16 @@
   border-radius: 50%;
   background: var(--hot);
   vertical-align: middle;
-  animation: rec-blink 1.2s steps(2, start) infinite;
+  /* A ring that swells out of the dot and fades: "live", without the hard on/off of a blink. */
+  animation: rec-pulse 1.6s var(--ease) infinite;
 }
-@keyframes rec-blink {
-  to {
-    visibility: hidden;
+@keyframes rec-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--hot) 65%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px transparent;
   }
 }
 @media (prefers-reduced-motion: reduce) {

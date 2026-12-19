@@ -1,7 +1,7 @@
 /** Frame rate at each percentile of frames, for two runs: the A/B view of how smooth each one was. */
 
 // Must match `session::PCT_POINTS`.
-const POINTS = [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.97, 0.99, 0.995, 0.999];
+const POINTS = [0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.97, 0.99, 0.995, 0.999] as const;
 const TICKS: [number, string][] = [
   [0.5, "Median"],
   [0.9, "90%"],
@@ -16,7 +16,7 @@ const PAD = { l: 44, r: 12, t: 12, b: 28 };
 /** Spreads the tail out: the interesting part is 90–99.9%, so x is −log10(1 − p). */
 function xOf(p: number): number {
   const lo = -Math.log10(1 - POINTS[0]);
-  const hi = -Math.log10(1 - POINTS[POINTS.length - 1]);
+  const hi = -Math.log10(1 - POINTS[POINTS.length - 1]!);
   return PAD.l + ((-Math.log10(1 - p) - lo) / (hi - lo)) * (W - PAD.l - PAD.r);
 }
 
@@ -28,7 +28,8 @@ export function PercentileChart({ a, b, aLabel, bLabel }: { a: number[]; b: numb
   const max = Math.max(...all) * 1.05;
   const min = Math.min(...all) * 0.85;
   const yOf = (fps: number) => PAD.t + (1 - (fps - min) / (max - min)) * (H - PAD.t - PAD.b);
-  const path = (fps: number[]) => fps.map((v, i) => `${i ? "L" : "M"}${xOf(POINTS[i]).toFixed(1)},${yOf(v).toFixed(1)}`).join("");
+  // Both runs have a value for every point (checked above).
+  const path = (fps: number[]) => POINTS.map((p, i) => `${i ? "L" : "M"}${xOf(p).toFixed(1)},${yOf(fps[i] ?? min).toFixed(1)}`).join("");
   const grid = [0.1, 0.4, 0.7, 1].map((f) => Math.round(min + (max / 1.05 - min) * f));
 
   return (

@@ -1,9 +1,24 @@
 import type { ReactNode } from "react";
 
-/** Nothing to show yet: says why, and what to do about it. */
-export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+/** Nothing to show yet: says why, and what to do about it. `icon` names the kind of thing that will appear here. */
+export function EmptyState({
+  title,
+  children,
+  action,
+  icon,
+}: {
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+  icon?: ReactNode;
+}) {
   return (
     <div className="state empty">
+      {icon != null && (
+        <span className="state-icon" aria-hidden="true">
+          {icon}
+        </span>
+      )}
       <h3>{title}</h3>
       {children != null && <p>{children}</p>}
       {action}

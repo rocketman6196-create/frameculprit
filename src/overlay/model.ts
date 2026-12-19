@@ -28,7 +28,8 @@ export const PRESET_LABEL: Record<OverlayPreset, string> = {
   standard: "Standard",
   esportsMinimal: "Esports minimal",
   streamer: "Streamer",
-  benchmarkNerd: "Benchmark nerd",
+  // Stored as benchmarkNerd, its name until benchmarks were removed in 1.2.0, so saved settings keep loading.
+  benchmarkNerd: "Everything",
 };
 
 /**
@@ -40,10 +41,13 @@ export function sparkBuckets(t: number[], ms: number[], latest: number, n = SPAR
   const from = latest - SPARK_WINDOW_MS;
   const per = SPARK_WINDOW_MS / n;
   for (let i = 0; i < t.length; i++) {
-    const b = Math.floor((t[i] - from) / per);
+    const at = t[i];
+    const v = ms[i];
+    if (at === undefined || v === undefined) continue;
+    const b = Math.floor((at - from) / per);
     if (b < 0 || b >= n) continue;
     const cur = out[b];
-    if (cur == null || ms[i] > cur) out[b] = ms[i];
+    if (cur == null || v > cur) out[b] = v;
   }
   return out;
 }

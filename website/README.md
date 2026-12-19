@@ -10,6 +10,7 @@ cookies, analytics or third-party requests except GitHub's public API (latest ve
 | `changelog.html` | Release notes, read live from GitHub Releases |
 | `privacy.html` | What the app and the site do with data |
 | `404.html` | Not found |
+| `robots.txt`, `sitemap.xml` | For search engines; add a new page's short address to the sitemap |
 | `_headers` | Cloudflare Pages response headers: the Content Security Policy and caching for fonts and images |
 | `_redirects` | Cloudflare Pages redirects: `/download` and `/releases` |
 | `assets/site.css`, `assets/site.js` | Styles, and the script: download buttons, the hero's frame-time trace, the changelog |
@@ -57,10 +58,16 @@ the script). `--force` makes a classic Pages project; without it Wrangler tries 
 Start the UI with mock data (`pnpm dev`) and capture `http://localhost:1420/?admin` at 1440 px wide and twice the
 pixel density with a headless browser. Pages are switched with Ctrl+1 to Ctrl+6, and each card is captured by its
 element (`.verdict-card`, `.graph-card`, `.apps-card`, `.net-card`, `.frames`), then saved as WebP. Wait for the
-bottleneck check to finish "Analysing" first.
+bottleneck check to finish "Analysing" first. `frametime.webp` (`.graph-card`) and `check.webp` (the first two
+`.setup-group`s of PC check, Ctrl+5) are taken at 1256 px wide, so they come out 1000 px across; make the window
+tall enough (about 3200 px) that the graph is inside it, or it comes out blank. The mock data is random: retake the
+frame-time graph until its labels name causes and don't overlap. The hero is `?shot` at 1440 × 1284 and 2400/1440
+density.
 
 The recording pictures: `rec-strip.webp` is the `.rec-strip` element of `http://localhost:1420/?admin&rec`, and
-`rec-rate.webp` the "Frame rate" section of Settings → Recording, both at 1440 px wide and twice the pixel density.
+`rec-rate.webp` the "Frame rate" section of the Recording page (Ctrl+6), both at twice the pixel density. The
+strip is at 1440 px wide; the frame rate at 856 px, where the menu folds to icons and the section is 760 px across,
+so its text stays readable on the site.
 
 Feature tiles show each card no larger than it appears in the app (`w-417`, `w-519`, `w-584` in `site.css` hold the
 widths); a new picture needs its own width class if it should keep that rule.

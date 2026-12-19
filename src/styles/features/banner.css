@@ -3,9 +3,10 @@
 .banner {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 10px 12px 10px 16px;
-  background: var(--surface);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  background: var(--surface-grad);
+  box-shadow: var(--edge-hi), var(--shadow-1);
   border: 1px solid var(--border);
   border-left: 3px solid var(--warn);
   border-radius: var(--radius-lg);

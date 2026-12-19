@@ -119,11 +119,7 @@ impl NtQuery {
                 unsafe { std::ptr::read_unaligned(base.add(offset) as *const SystemProcessInformation) };
 
             let pid = entry.unique_process_id as u32;
-            let name = if pid == 0 {
-                "System Idle Process".to_owned()
-            } else {
-                read_name(&entry.image_name)
-            };
+            let name = if pid == 0 { "System Idle Process".to_owned() } else { read_name(&entry.image_name) };
 
             out.push(ProcessInfo {
                 pid,

@@ -55,8 +55,14 @@ What each column means:
 
 ## Before announcing
 
-1. Tag a beta (`v1.0.0-beta.1`, see [RELEASING.md](RELEASING.md); try `scripts/make-release.ps1 -DryRun` with that
-   version first). It's published as a GitHub pre-release, which the updater never offers, so testers install
-   each beta by hand from the release page. The first non-beta release (1.0.0) then reaches them through the banner.
-2. Fill the test matrix from testers' reports; fix what crash files and reports show.
-3. Release 1.0.0, then post (drafts in [announce/](announce/)).
+1.0.0 and later are out, so testers install the current release from https://frameculprit.pages.dev/download and
+get fixes through the update banner.
+
+1. Ask for testers on the hardware the matrix is missing ([announce/beta-call.md](announce/beta-call.md)). Reports
+   come in through the beta report issue form.
+2. Fill the test matrix from their reports; fix what crash files and reports show, and release the fixes as usual
+   ([RELEASING.md](RELEASING.md)).
+3. Post the launch drafts in [announce/](announce/), naming only hardware that's in the matrix.
+
+A fix worth trying on testers' PCs before everyone gets it can still go out as a pre-release (`v1.2.2-beta.1`):
+the updater never offers pre-releases, so only people who install it by hand get it.

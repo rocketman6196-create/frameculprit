@@ -58,15 +58,17 @@ export function FanCurveEditor({ points, onChange, nowC, minPct, criticalC, unit
     if (disabled) return;
     const step = e.shiftKey ? 5 : 1;
     const p = points[i];
+    if (!p) return;
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0],
       ArrowRight: [step, 0],
       ArrowUp: [0, step],
       ArrowDown: [0, -step],
     };
-    if (moves[e.key]) {
+    const move = moves[e.key];
+    if (move) {
       e.preventDefault();
-      onChange(movePoint(points, i, p.tempC + moves[e.key][0], p.pct + moves[e.key][1]));
+      onChange(movePoint(points, i, p.tempC + move[0], p.pct + move[1]));
     } else if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
       onChange(removePoint(points, i));

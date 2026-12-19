@@ -6,7 +6,9 @@ use std::ffi::c_void;
 
 use frameculprit_core::startup::{VALUE_NAME, command_line};
 use windows::Win32::Foundation::ERROR_FILE_NOT_FOUND;
-use windows::Win32::System::Registry::{HKEY_CURRENT_USER, REG_BINARY, REG_SZ, RRF_RT_REG_BINARY, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW};
+use windows::Win32::System::Registry::{
+    HKEY_CURRENT_USER, REG_BINARY, REG_SZ, RRF_RT_REG_BINARY, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
+};
 use windows::core::{PCWSTR, w};
 
 use super::wide;
@@ -39,14 +41,42 @@ pub fn rename_from(old: &str, new: &str) -> bool {
     let mut state = [0u8; 64];
     let mut size = state.len() as u32;
     let had_state = unsafe {
-        RegGetValueW(HKEY_CURRENT_USER, STARTUP_APPROVED, old, RRF_RT_REG_BINARY, None, Some(state.as_mut_ptr() as *mut c_void), Some(&mut size))
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            STARTUP_APPROVED,
+            old,
+            RRF_RT_REG_BINARY,
+            None,
+            Some(state.as_mut_ptr() as *mut c_void),
+            Some(&mut size),
+        )
     }
     .is_ok();
     if had_state {
-        let _ = unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, STARTUP_APPROVED, new, REG_BINARY.0, Some(state.as_ptr() as *const c_void), size) };
+        let _ = unsafe {
+            RegSetKeyValueW(
+                HKEY_CURRENT_USER,
+                STARTUP_APPROVED,
+                new,
+                REG_BINARY.0,
+                Some(state.as_ptr() as *const c_void),
+                size,
+            )
+        };
     }
     let mut none = 0u32;
-    let had_entry = unsafe { RegGetValueW(HKEY_CURRENT_USER, RUN, old, windows::Win32::System::Registry::RRF_RT_REG_SZ, None, None, Some(&mut none)) }.is_ok();
+    let had_entry = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            RUN,
+            old,
+            windows::Win32::System::Registry::RRF_RT_REG_SZ,
+            None,
+            None,
+            Some(&mut none),
+        )
+    }
+    .is_ok();
     let _ = delete(RUN, old);
     let _ = delete(STARTUP_APPROVED, old);
     had_state || had_entry
@@ -135,14 +165,37 @@ mod tests {
         // What Task Manager writes for "Disabled": 3 and a timestamp.
         let disabled = [3u8, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8];
         let old = wide(OLD);
-        unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, STARTUP_APPROVED, PCWSTR(old.as_ptr()), REG_BINARY.0, Some(disabled.as_ptr() as *const c_void), 12) }.ok().unwrap();
+        unsafe {
+            RegSetKeyValueW(
+                HKEY_CURRENT_USER,
+                STARTUP_APPROVED,
+                PCWSTR(old.as_ptr()),
+                REG_BINARY.0,
+                Some(disabled.as_ptr() as *const c_void),
+                12,
+            )
+        }
+        .ok()
+        .unwrap();
 
         assert!(rename_from(OLD, NEW));
         assert_eq!(read(RUN, OLD), None, "the old entry is gone");
         let new = wide(NEW);
         let mut state = [0u8; 12];
         let mut size = 12u32;
-        unsafe { RegGetValueW(HKEY_CURRENT_USER, STARTUP_APPROVED, PCWSTR(new.as_ptr()), RRF_RT_REG_BINARY, None, Some(state.as_mut_ptr() as *mut c_void), Some(&mut size)) }.ok().unwrap();
+        unsafe {
+            RegGetValueW(
+                HKEY_CURRENT_USER,
+                STARTUP_APPROVED,
+                PCWSTR(new.as_ptr()),
+                RRF_RT_REG_BINARY,
+                None,
+                Some(state.as_mut_ptr() as *mut c_void),
+                Some(&mut size),
+            )
+        }
+        .ok()
+        .unwrap();
         assert_eq!(state, disabled, "still disabled under the new name");
         delete(STARTUP_APPROVED, PCWSTR(new.as_ptr())).unwrap();
         assert!(!rename_from(OLD, NEW), "it runs once");

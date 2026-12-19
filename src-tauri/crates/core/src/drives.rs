@@ -76,7 +76,11 @@ pub fn disk_number(instance: &str) -> Option<u32> {
     instance.split_whitespace().next()?.parse().ok()
 }
 
-pub fn views(drives: &[DriveInput], rates: Option<&HashMap<u32, DiskRates>>, volumes: &[VolumeInput]) -> Vec<DriveView> {
+pub fn views(
+    drives: &[DriveInput],
+    rates: Option<&HashMap<u32, DiskRates>>,
+    volumes: &[VolumeInput],
+) -> Vec<DriveView> {
     drives
         .iter()
         .map(|d| {
@@ -109,7 +113,14 @@ mod tests {
     use super::*;
 
     fn drive(n: u32, bus: &str, spinning: Option<bool>, temp: Option<f32>, warning: Option<f32>) -> DriveInput {
-        DriveInput { number: n, model: format!("Drive {n}"), bus: bus.into(), spinning, temp_c: temp, warning_c: warning }
+        DriveInput {
+            number: n,
+            model: format!("Drive {n}"),
+            bus: bus.into(),
+            spinning,
+            temp_c: temp,
+            warning_c: warning,
+        }
     }
 
     #[test]

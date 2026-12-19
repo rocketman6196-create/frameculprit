@@ -3,7 +3,9 @@ use std::mem::size_of;
 
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
-use windows::Win32::System::Threading::{GetCurrentProcess, GetExitCodeProcess, INFINITE, OpenProcessToken, WaitForSingleObject};
+use windows::Win32::System::Threading::{
+    GetCurrentProcess, GetExitCodeProcess, INFINITE, OpenProcessToken, WaitForSingleObject,
+};
 use windows::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
 use windows::Win32::UI::WindowsAndMessaging::{SW_HIDE, SW_SHOWNORMAL};
 use windows::core::{PCWSTR, w};
@@ -63,9 +65,10 @@ pub fn relaunch_as_admin() -> Result<Option<ElevatedProcess>, String> {
         nShow: SW_SHOWNORMAL.0,
         ..Default::default()
     };
-    unsafe { ShellExecuteExW(&mut info) }
-        .map_err(|_| "Windows didn't start FrameCulprit as administrator (the prompt may have been declined).".to_owned())?;
-    Ok((!info.hProcess.is_invalid()).then(|| ElevatedProcess(info.hProcess.0 as isize)))
+    unsafe { ShellExecuteExW(&mut info) }.map_err(|_| {
+        "Windows didn't start FrameCulprit as administrator (the prompt may have been declined).".to_owned()
+    })?;
+    Ok((!info.hProcess.is_invalid()).then_some(ElevatedProcess(info.hProcess.0 as isize)))
 }
 
 /// Runs this executable elevated (one UAC prompt) and hidden with `args`, waits for it, and returns its exit code.
@@ -83,7 +86,8 @@ pub fn run_self_elevated(args: &str) -> Result<u32, String> {
         nShow: SW_HIDE.0,
         ..Default::default()
     };
-    unsafe { ShellExecuteExW(&mut info) }.map_err(|_| "The change needs administrator rights, and the prompt was declined.".to_owned())?;
+    unsafe { ShellExecuteExW(&mut info) }
+        .map_err(|_| "The change needs administrator rights, and the prompt was declined.".to_owned())?;
     if info.hProcess.is_invalid() {
         return Err("Windows didn't report back from the elevated helper.".into());
     }

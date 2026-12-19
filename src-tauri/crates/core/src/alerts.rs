@@ -215,7 +215,13 @@ mod tests {
     fn snapshot(t_s: f64) -> Snapshot {
         let mut s = crate::snapshot::SnapshotBuilder::default().build(&Default::default(), &Default::default());
         s.t_ms = t_s * 1000.0;
-        s.game = Some(GameView { name: "CS2".into(), exe: "cs2.exe".into(), pid: 1, detected_at_ms: 0.0, source: GameSource::Known });
+        s.game = Some(GameView {
+            name: "CS2".into(),
+            exe: "cs2.exe".into(),
+            pid: 1,
+            detected_at_ms: 0.0,
+            source: GameSource::Known,
+        });
         s.cpu.throttle_c = 100.0;
         s
     }
@@ -273,7 +279,8 @@ mod tests {
 
     #[test]
     fn thresholds_are_kept_sane() {
-        let s = AlertSettings { cpu_max_c: Some(20), gpu_max_c: Some(85), ping_max_ms: 5, ..Default::default() }.sanitized();
+        let s = AlertSettings { cpu_max_c: Some(20), gpu_max_c: Some(85), ping_max_ms: 5, ..Default::default() }
+            .sanitized();
         assert_eq!((s.cpu_max_c, s.gpu_max_c, s.ping_max_ms), (None, Some(85), 30));
     }
 }

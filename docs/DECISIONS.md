@@ -747,8 +747,9 @@ Agreed before Phase 1 (2026-10-17). Each entry says what we chose and why.
   `settings.json` with a `benchmark` key loads without a notice and loses the key at the next save (checked on
   this PC).
 - **"Save every session's sensors to CSV"** lived on the Benchmarks tab; it is under General now.
-- **The overlay layout "Benchmark nerd"** keeps its name. It is a layout, and its stored value is in settings and
-  profiles.
+- **The overlay layout "Benchmark nerd"** kept its stored value (`benchmarkNerd`), which is in settings and
+  profiles. After 1.2.1 its label became "Everything", since its description already began with that word and
+  "Benchmark" pointed at a feature that's gone; only the label changed.
 - **Frame rate**: `ClipSettings.fps`, 15 to 240, default 60; buttons for 30, 60, 120, 144, 240 and a box for any
   whole number (the user's choice of the three options offered).
 - **A schedule, not a minimum gap** (`clips::FramePacer`). The old throttle dropped a frame that came sooner than
@@ -803,3 +804,104 @@ Agreed before Phase 1 (2026-10-17). Each entry says what we chose and why.
 - **CI also runs on `main`**, so pushes to the public repository are checked; Actions minutes are free there.
   `release.yml` still runs only on a `v*` tag, and none is pushed.
 - **The copyright line names the GitHub account**, `rocketman6196-create`, not a person.
+
+## Recordings list (2026-12-09, after 1.2.1)
+
+- **Where**: History, as a second view (Sessions / Recordings), not a seventh page: Ctrl+1 to Ctrl+6 stay as they
+  are, and both views are "what happened while you played".
+- **What is listed**: only files named the way FrameCulprit names them (`<game> <time> replay|recording.mp4`) in the
+  clips folder chosen now. A folder the user picked may hold their own videos, which are never listed or touched.
+  Files in a folder used before the setting changed aren't listed.
+- **The window sends names, never paths**: every action takes the file name from the list, and the backend accepts
+  it only if it is one of those names with no separators or drive, then joins it to the clips folder
+  (`recordings::is_own_file_name`). Checked live: `..\` names and other paths are refused.
+- **Length** comes from the MP4's own header (`moov` → `mvhd`), read without decoding (`recordings::mp4_duration_s`);
+  a recording still being written has no header yet and shows "—". Checked live against ffprobe (6.1333 s both).
+- **Delete** moves the file to the Recycle Bin (`SHFileOperationW` with undo) after a confirm dialog, so a mistake
+  can be undone. Play goes through the desktop shell, so the player runs without admin rights even when
+  FrameCulprit is elevated.
+- **No thumbnails** for now: they'd need a frame decoded per file.
+
+## Visual polish (2026-12-13, Phase A of the look-and-recording plan)
+
+- **Why**: the user asked to make the app look better and chose "polish the current style" over a redesign. The
+  rule in `tokens.css` stands: colour means status only. The new depth is neutral light (a 3 % lighter top
+  fading into the surface, a one-pixel top highlight, a soft shadow); only live things glow, in status colours.
+- **New tokens**: `--surface-hi`, `--surface-grad`, `--edge-hi`, `--shadow-card`, `--shadow-lift`,
+  `--accent-glow`, `--hot-glow`, `--dur-page`. Cards, sections, tiles, buttons, banners, history rows and the game
+  chip use them.
+- **The menu marker slides**: `NavRail` measures the current item (`offsetTop`, refreshed by a ResizeObserver)
+  and moves one marker there. Until it has measured (and in a test DOM, where nothing has a size) each item marks
+  itself as before, so the menu never shows no marker.
+- **Pages fade in**: the page wrapper is keyed by page, so its 240 ms entrance plays on every switch. Only opacity
+  and transform animate. `base.css` already turns every animation off under "reduce motion".
+- **The recording dot pulses instead of blinking** (a ring swelling out of the dot), in the strip, the Recording
+  page, the menu and the Record button. The overlay's dot still blinks: it is read at a glance during a game.
+- **Spacing**: off-grid gaps and paddings (6, 9, 10, 14 px) are now `--space-*`. Control sizes (the switch, the
+  checkbox, the overlay's numbers) stay in px, since they aren't spacing.
+- **One palette**: the overlay's translucent panels are `color-mix` of the tokens. The share card, drawn on a
+  canvas that can't read CSS variables, takes its colours from `src/lib/palette.ts`.
+- **`src/styles/tokens.test.ts` now exists** (`tokens.css` already claimed it did). It checks that every
+  `var(--x)` in the window's and the overlay's stylesheets is declared, that `palette.ts` equals `tokens.css`, and
+  WCAG AA contrast for text on every surface, status colours on cards, and every pickable accent both ways. It reads
+  the files with `node:fs`, because Vitest hands CSS imports to tests as empty strings. The module name sits in a
+  variable so TypeScript doesn't look for Node's type definitions, which the app doesn't install: they would change
+  timer types everywhere.
+
+## Smooth recording (2026-12-16)
+
+- **What was wrong**: the user's recording had every frame on time, but 60-65% of them repeated the one before.
+  Windows Graphics Capture lends each picture: once the callback returns, the next picture is drawn into the same
+  texture. `windows-capture` 2.0.1 keeps a pool of one and its `VideoEncoder::send_frame` queues that texture without
+  copying it, so the encoder, a few frames behind, read some pictures several times and others never. Reproduced
+  with a numbered test window: 1.2.1 at 60 FPS gives 18 different pictures a second. Earlier tests only counted
+  frames, which is why it was missed; `scripts/check-recording.ps1` counts different pictures.
+- **Our own encoder** (`clips/picture.rs`, `file.rs`, `engine.rs`) replaces that crate's; it still does the capturing.
+  The GPU's video processor copies each picture into a pooled NV12 texture (BT.709, limited range) within the
+  callback. An engine thread writes them to an `IMFSinkWriter`. Opening and closing files is on other threads, and
+  the next replay segment is opened ahead of time, so a change of segment loses no picture.
+- **A texture is reused only when the encoder is done with it**, which the sink writer's statistics say
+  (`llLastTimestampEncoded`; there are no B-frames, so it is in order). Tracked samples and attributes on the sample
+  don't work: the encoder copies attributes to its output, which the MP4 writer holds for a second.
+- **Even slots** (`clips::SlotClock`): one slot every 1/fps, each picture in the nearest, repeats only where none
+  came. A picture may be 0.4 slots early or 1 slot late before one is left out or repeated. Early is under a half so
+  that a 30 FPS file of a 60 Hz screen takes the pictures at its slots, not those halfway. Files stay constant-rate,
+  which editors prefer.
+- **Sound by timestamp** (`clips::SoundTrack`): it used to be placed by when it arrived, which put it 117 ms ahead.
+  WASAPI stamps every packet with the clock the pictures use. Windows delivers nothing at all while the PC is
+  silent, so counting sample frames can't work.
+- **A recording keeps its size.** A resized window is scaled into it with black bars; replay starts a new segment.
+- **Measured** (i5-14400, RTX 3060, 60 Hz): 60 FPS 59.9 different pictures/s, 30 FPS 30.0, a 144 FPS file 59.7 (the
+  screen's rate); ten minutes of recording plus replay with none lost, 13% of one core (debug build), memory level
+  at about 185 MB. Not measured: a real game, and screens above 100 Hz.
+- **Known and left**: NVIDIA's encoder keeps six small handles for every file opened. With replay on that is about 90
+  a minute (1.2.1 kept three times as many), all released when FrameCulprit closes.
+- **The 30 FPS setting isn't raised for anyone.** The Recording page says when it is below the screen's rate and
+  offers 60.
+
+## DLSS and Frame Generation (2026-12-16)
+
+- **What can be known from outside the game**: frames and when they came, not which upscaler is on, and never what the
+  FPS would be without it. So there is a live split of rendered and generated frames, and a comparison of three
+  modes that the player sets and measures one after the other. The game process is still never opened.
+- **Generated frames are found by timing** (`core/framegen.rs`), over 3 seconds: frames within 1.5 ms (and 15 % of a
+  slow frame) of their neighbour, at most three in a row, at 28 % of all frames or more; it ends below 10 %. Menus at
+  thousands of FPS, ordinary stutters and evenly uneven games don't match (tested). One such frame's time is added to
+  the rendered frame after it, before anything counts it, so every statistic is of rendered frames without knowing
+  about this. When the state changes, the 60 s window starts again: lows of mixed frames mean nothing.
+- **Evenly spaced generated frames aren't split and the app says so.** PresentMon's `--track_frame_type` is off: it
+  isn't documented to recognise DLSS and rows can stop with it (PresentMon issue #758). `MsBetweenSimulationStart`
+  stays "NA" without another beta option, so it isn't used either.
+- **"On screen" means on screen.** Generated frames that PresentMon reports as never displayed are shown apart and not
+  counted. Without Frame Generation nothing changes: every frame counts, as in other FPS counters.
+- **About 1,000 stutters a minute** were counted in the user's game, though spikes within 100 ms are merged. Two causes:
+  the median was that of the generated frames, so every rendered one was a spike; and, very likely, rows with a
+  timestamp far off, which emptied the window and the merging with it. `frames::CaptureClock` now checks each
+  timestamp against the frame times, which do add up (within 1 % in every saved session over 5 minutes). The second
+  cause is inferred: no raw capture of that game exists yet.
+- **The comparison** (`core/dlss.rs`): 5 s countdown, 30 s measured, at least 20 s of them with frames. Saved per game
+  and mode (`dlss_results`, schema version 3, added next to the existing tables; 1.2.1 still opens the file). A result
+  that doesn't fit its row is kept with a warning, since only the player knows the setting.
+- **Checked live** with a stand-in for PresentMon that plays made-up frames, modelled on the history: 41 / 69 / 109 FPS measured for frames
+  of 24.5 ms, 14.5 ms and 18.3 ms with one generated each; the pattern from the user's history reads 51 = 20 + 31 with
+  3 stutters. Not yet checked with a real game.

@@ -106,11 +106,12 @@ impl Default for GameDetector {
 
 impl GameDetector {
     pub fn new(custom: &[CustomGame]) -> Self {
-        let known: HashMap<String, String> = serde_json::from_str::<HashMap<String, String>>(include_str!("../data/known_games.json"))
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|(k, _)| !k.starts_with('_'))
-            .collect();
+        let known: HashMap<String, String> =
+            serde_json::from_str::<HashMap<String, String>>(include_str!("../data/known_games.json"))
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|(k, _)| !k.starts_with('_'))
+                .collect();
         let mut d = Self { known, custom: HashMap::new(), current: None, candidate: None };
         d.set_custom(custom);
         d
@@ -129,7 +130,12 @@ impl GameDetector {
     }
 
     /// One tick (about once per second). `alive` says whether a (pid, create time) process still exists.
-    pub fn tick(&mut self, fg: Option<&Foreground>, gpu_load_pct: Option<f32>, alive: impl Fn(u32, i64) -> bool) -> Option<&DetectedGame> {
+    pub fn tick(
+        &mut self,
+        fg: Option<&Foreground>,
+        gpu_load_pct: Option<f32>,
+        alive: impl Fn(u32, i64) -> bool,
+    ) -> Option<&DetectedGame> {
         // A detected game stays detected until it exits, even while the user alt-tabs away.
         if let Some(g) = &self.current {
             if alive(g.pid, g.create_time) {
@@ -151,7 +157,8 @@ impl GameDetector {
             .or_else(|| self.known.get(&exe).map(|n| (n.clone(), GameSource::Known)));
         if let Some((name, source)) = listed {
             self.candidate = None;
-            self.current = Some(DetectedGame { pid: fg.pid, create_time: fg.create_time, exe: fg.exe.clone(), name, source });
+            self.current =
+                Some(DetectedGame { pid: fg.pid, create_time: fg.create_time, exe: fg.exe.clone(), name, source });
             return self.current.as_ref();
         }
 

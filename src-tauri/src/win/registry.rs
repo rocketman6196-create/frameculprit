@@ -1,6 +1,8 @@
 use std::ffi::c_void;
 
-use windows::Win32::System::Registry::{HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegGetValueW};
+use windows::Win32::System::Registry::{
+    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegGetValueW,
+};
 use windows::core::PCWSTR;
 
 use super::wide;
@@ -81,7 +83,10 @@ mod tests {
     #[test]
     fn reads_strings_and_dwords() {
         assert!(hklm_string(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "ProductName").is_some());
-        assert!(hklm_dword(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentMajorVersionNumber").is_some_and(|v| v >= 10));
+        assert!(
+            hklm_dword(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentMajorVersionNumber")
+                .is_some_and(|v| v >= 10)
+        );
         assert_eq!(hkcu_dword(r"Software\FrameCulprit-does-not-exist", "x"), None);
         // A string value read as a DWORD is refused, not misread.
         assert_eq!(hklm_dword(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "ProductName"), None);

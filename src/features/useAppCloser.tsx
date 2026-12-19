@@ -28,7 +28,7 @@ export function useAppCloser(game: string | null): {
     setBusy((b) => new Set([...b, ...keys]));
     setFailures((f) => Object.fromEntries(Object.entries(f).filter(([k]) => !keys.includes(k))));
     const byMode = (mode: CloseMode, list: AppRow[]) => (list.length ? closeApps(list.map((r) => r.key), mode) : Promise.resolve([]));
-    let results: CloseOutcome[] = [];
+    let results: CloseOutcome[];
     try {
       if (force) {
         results = await byMode("force", targets);

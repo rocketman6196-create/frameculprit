@@ -67,7 +67,7 @@ pub fn collect(state: &AppState) -> String {
         windows: windows_text(),
         cpu: registry::cpu_name(),
         gpus: devices::gpus().into_iter().map(|g| (g.name, g.driver_version)).collect(),
-        ram_gb: snapshot.as_ref().map(|s| s.ram.total_mb as f32 / 1024.0),
+        ram_gb: snapshot.as_ref().map(|s| s.ram.total_mb / 1024.0),
         admin: env.is_some_and(|e| e.is_admin),
         pawn_io: registry::pawn_io_version(),
         driver_disabled: env.is_some_and(|e| e.driver_disabled),

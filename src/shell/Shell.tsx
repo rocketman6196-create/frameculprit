@@ -12,12 +12,14 @@ import { BackgroundPage } from "../pages/BackgroundPage";
 import { CheckPage } from "../pages/CheckPage";
 import { HistoryPage } from "../pages/HistoryPage";
 import { LivePage } from "../pages/LivePage";
+import { RecordingPage } from "../pages/RecordingPage";
 import { SettingsPage } from "../pages/SettingsPage";
 import { TuningPage } from "../pages/TuningPage";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { TooltipLayer } from "../ui/hint";
 import { GameChip } from "./GameChip";
 import { NavRail } from "./NavRail";
+import { RecordButton } from "./RecordButton";
 
 /** The window once it has started: the menu on the left, and the chosen page with its header on the right. */
 export function Shell() {
@@ -33,7 +35,7 @@ export function Shell() {
     document.documentElement.style.setProperty("--accent", accent);
   }, [accent]);
 
-  // Ctrl+1 to Ctrl+6 open the pages, from anywhere that isn't a dialog.
+  // Ctrl+1 to Ctrl+7 open the pages, from anywhere that isn't a dialog.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const to = pageForShortcut(e);
@@ -68,7 +70,10 @@ export function Shell() {
             </h1>
             <p>{info.about}</p>
           </div>
-          <GameChip game={snapshot?.game ?? null} nowMs={snapshot?.tMs ?? null} profile={snapshot?.session.profile ?? null} />
+          <div className="head-actions">
+            <RecordButton clips={snapshot?.clips ?? null} gameRunning={snapshot?.game != null} />
+            <GameChip game={snapshot?.game ?? null} nowMs={snapshot?.tMs ?? null} profile={snapshot?.session.profile ?? null} />
+          </div>
         </header>
 
         <main ref={scroller} className="page-scroll">
@@ -81,12 +86,14 @@ export function Shell() {
           </div>
 
           <ErrorBoundary what="This page" resetKey={page}>
-            <div className={`page page-${page}`}>
+            {/* Keyed so each page plays its entrance (styles: page-in). */}
+            <div key={page} className={`page page-${page}`}>
               {page === "live" && <LivePage />}
               {page === "background" && <BackgroundPage />}
               {page === "history" && <HistoryPage />}
               {page === "tuning" && <TuningPage />}
               {page === "check" && <CheckPage />}
+              {page === "recording" && <RecordingPage />}
               {page === "settings" && <SettingsPage />}
             </div>
           </ErrorBoundary>

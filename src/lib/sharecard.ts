@@ -1,6 +1,7 @@
 import type { SessionReport } from "../bindings/SessionReport";
 import { MARK_PATH } from "../ui/icons";
 import { shortCpuName, shortGpuName } from "./format";
+import { PALETTE } from "./palette";
 import { duration, verdictSummary, when } from "./sessions";
 
 /** 1200×630: the size Discord, Reddit and X show as a large preview. */
@@ -9,8 +10,8 @@ export const CARD_H = 630;
 
 /** The app icon (src-tauri/icons/app-icon.svg) with the mark in the user's accent, for a data URL. */
 const iconSvg = (accent: string) =>
-  '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0b0c0e"/>' +
-  '<rect x="0.5" y="0.5" width="31" height="31" rx="6.5" fill="none" stroke="#2a2e35"/>' +
+  `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="${PALETTE.bg}"/>` +
+  `<rect x="0.5" y="0.5" width="31" height="31" rx="6.5" fill="none" stroke="${PALETTE.border}"/>` +
   `<path d="${MARK_PATH}" fill="none" stroke="${accent}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" ` +
   'transform="translate(3.2 3.2) scale(0.8)"/></svg>';
 
@@ -23,14 +24,8 @@ function loadIcon(accent: string): Promise<HTMLImageElement | null> {
   });
 }
 
-const C = {
-  bg: "#0a0c0f",
-  surface: "#12161b",
-  border: "#232a33",
-  text: "#e8ecf1",
-  text2: "#c9d1db",
-  muted: "#9aa4b2",
-};
+/** The window's own colours (tokens.css); a canvas can't read CSS variables. tokens.test.ts keeps them equal. */
+const C = PALETTE;
 
 /** The numbers on the card, in display order. */
 export function cardStats(r: SessionReport): { label: string; value: string }[] {
@@ -90,7 +85,7 @@ export async function renderShareCard(r: SessionReport, accent: string): Promise
   g.fillStyle = C.text;
   g.font = "700 60px 'Chakra Petch', sans-serif";
   g.fillText(fit(g, r.gameName, CARD_W - pad * 2), pad, 178);
-  g.fillStyle = C.text2;
+  g.fillStyle = C["text-2"];
   g.font = "400 24px 'IBM Plex Sans', sans-serif";
   const sub = [r.kind === "benchmark" ? (r.label ?? "Benchmark") : `Session · ${duration(r.durationS)}`, verdictSummary(r.verdict, r.verdictShare)]
     .filter(Boolean)
@@ -119,7 +114,7 @@ export async function renderShareCard(r: SessionReport, accent: string): Promise
   });
 
   // Hardware and footer.
-  g.fillStyle = C.text2;
+  g.fillStyle = C["text-2"];
   g.font = "400 22px 'IBM Plex Sans', sans-serif";
   g.fillText(fit(g, hardwareLine(r), CARD_W - pad * 2), pad, 520);
   g.fillStyle = C.muted;

@@ -19,12 +19,13 @@ describe("pages", () => {
 
   it("open with Ctrl and their number", () => {
     expect(pageForShortcut(keys("1"))).toBe("live");
-    expect(pageForShortcut(keys("6"))).toBe("settings");
+    expect(pageForShortcut(keys("6"))).toBe("recording");
+    expect(pageForShortcut(keys("7"))).toBe("settings");
     expect(shortcutFor("history")).toBe("Ctrl+3");
   });
 
   it("leave other key combinations alone", () => {
-    expect(pageForShortcut(keys("7"))).toBeNull();
+    expect(pageForShortcut(keys("8"))).toBeNull();
     expect(pageForShortcut(keys("0"))).toBeNull();
     expect(pageForShortcut(keys("1", {}))).toBeNull();
     expect(pageForShortcut(keys("1", { ctrlKey: true, shiftKey: true }))).toBeNull();

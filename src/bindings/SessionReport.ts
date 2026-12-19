@@ -20,7 +20,16 @@ startedMs: number, endedMs: number, durationS: number,
 /**
  * Frames captured; 0 when frame timing was off.
  */
-frames: number, avgFps: number | null, low1Fps: number | null, low01Fps: number | null, stutters: number, causes: Array<CauseCount>, cpuPeakC: number | null, gpuPeakC: number | null, ramPeakMb: number | null, ramPeakPct: number | null, gameRamPeakMb: number | null, 
+frames: number, 
+/**
+ * With Frame Generation, this counts the generated frames too.
+ */
+avgFps: number | null, 
+/**
+ * Frames the game rendered a second, when Frame Generation added others. The lows, stutters and percentiles are
+ * of these frames.
+ */
+renderedFps: number | null, low1Fps: number | null, low01Fps: number | null, stutters: number, causes: Array<CauseCount>, cpuPeakC: number | null, gpuPeakC: number | null, ramPeakMb: number | null, ramPeakPct: number | null, gameRamPeakMb: number | null, 
 /**
  * The verdict shown for the most seconds, and for what share of them.
  */

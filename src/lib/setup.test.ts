@@ -16,7 +16,7 @@ describe("PC check", () => {
   it("groups checks in order and drops empty groups", () => {
     const groups = groupChecks([check("a", "ok"), check("b", "problem"), check("c", "ok"), check("d", "tip")]);
     expect(groups.map((g) => g.heading)).toEqual(["Needs fixing", "Worth trying", "Looks good"]);
-    expect(groups[2].checks.map((c) => c.id)).toEqual(["a", "c"]);
+    expect(groups[2]!.checks.map((c) => c.id)).toEqual(["a", "c"]);
   });
 
   it("summarises", () => {
