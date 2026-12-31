@@ -13,8 +13,10 @@ use crate::settings::TempUnit;
 
 /// Seconds a temperature or ping condition must hold before it alerts.
 pub const HOLD_S: u32 = 5;
-/// The same alert can't repeat within this long.
+/// The same alert can't repeat within this long. Each repeat in one game doubles the wait, up to [`MAX_DOUBLINGS`]:
+/// after 5, 10, 20 and then every 40 minutes. You know by then, and it's still in the bottleneck check.
 pub const COOLDOWN_MS: f64 = 5.0 * 60.0 * 1000.0;
+const MAX_DOUBLINGS: u32 = 3;
 /// How long an alert stays in the overlay.
 pub const SHOW_MS: f64 = 8000.0;
 
@@ -105,7 +107,9 @@ impl AlertSettings {
 #[derive(Debug, Default)]
 pub struct AlertEngine {
     held: HashMap<AlertKind, u32>,
-    last: HashMap<AlertKind, f64>,
+    /// When each alert last fired, and how often it has in this game.
+    last: HashMap<AlertKind, (f64, u32)>,
+    game_pid: Option<u32>,
     recent: Vec<Alert>,
 }
 
@@ -113,7 +117,12 @@ impl AlertEngine {
     /// Feeds one snapshot; returns the alerts that fire now (usually none).
     pub fn tick(&mut self, s: &Snapshot, cfg: &AlertSettings, unit: TempUnit) -> Vec<Alert> {
         self.recent.retain(|a| s.t_ms - a.t_ms < SHOW_MS);
-        if s.game.is_none() {
+        let pid = s.game.as_ref().map(|g| g.pid);
+        if pid != self.game_pid {
+            self.game_pid = pid;
+            self.last.values_mut().for_each(|(_, times)| *times = 0);
+        }
+        if pid.is_none() {
             self.held.clear();
             return Vec::new();
         }
@@ -144,10 +153,12 @@ impl AlertEngine {
         for (kind, on, hold) in checks {
             let held = self.held.entry(kind).or_default();
             *held = if on { *held + 1 } else { 0 };
-            let cooled = self.last.get(&kind).is_none_or(|t| s.t_ms - t >= COOLDOWN_MS);
+            let (last, times) = self.last.get(&kind).copied().unwrap_or((f64::NEG_INFINITY, 0));
+            let cooldown = COOLDOWN_MS * f64::from(1u32 << times.saturating_sub(1).min(MAX_DOUBLINGS));
+            let cooled = s.t_ms - last >= cooldown;
             if *held >= hold && cooled && cfg.wants(kind) {
                 let (title, body) = text(kind, s, unit, cfg);
-                self.last.insert(kind, s.t_ms);
+                self.last.insert(kind, (s.t_ms, times + 1));
                 fired.push(Alert { kind, title, body, t_ms: s.t_ms });
             }
         }
@@ -180,13 +191,15 @@ fn text(kind: AlertKind, s: &Snapshot, unit: TempUnit, cfg: &AlertSettings) -> (
             "VRAM full".into(),
             "Graphics memory is full and frames are hitching. Lower texture quality or resolution.".into(),
         ),
-        AlertKind::RamPressure => (
-            "RAM running out".into(),
-            match &s.ram.top_app {
-                Some(a) => format!("Windows is paging memory. Closing {} would free the most.", a.name),
-                None => "Windows is paging memory. Close apps you aren't using.".into(),
-            },
-        ),
+        AlertKind::RamPressure => {
+            let paging = if s.ram.paging_active { " and Windows is reading memory back from disk" } else { "" };
+            let what = format!("RAM is {:.0}% used{paging}.", s.ram.used_pct);
+            let fix = match &s.ram.top_app {
+                Some(a) => format!("Closing {} would free the most.", a.name),
+                None => "Close apps you aren't using.".into(),
+            };
+            ("RAM running out".into(), format!("{what} {fix}"))
+        }
         AlertKind::CpuHot => (
             format!("CPU at {}", temp(s.cpu.temp_c.value.unwrap_or_default(), unit)),
             "It's close to the point where it slows itself down. Check the cooler and airflow.".into(),
@@ -275,6 +288,36 @@ mod tests {
         let later = snapshot(SHOW_MS / 1000.0 + 1.0);
         e.tick(&later, &AlertSettings::default(), TempUnit::C);
         assert!(e.recent().is_empty());
+    }
+
+    #[test]
+    fn repeats_in_one_game_come_less_and_less_often() {
+        let mut e = AlertEngine::default();
+        let cfg = AlertSettings::default();
+        let mut run = |pid: u32, from_min: u32, to_min: u32| -> Vec<u32> {
+            (from_min..to_min)
+                .filter(|min| {
+                    let mut s = snapshot(*min as f64 * 60.0);
+                    s.game.as_mut().unwrap().pid = pid;
+                    s.verdict.state = VerdictState::Ready;
+                    s.verdict.kind = Some(VerdictKind::Throttling);
+                    !e.tick(&s, &cfg, TempUnit::C).is_empty()
+                })
+                .collect()
+        };
+        assert_eq!(run(1, 0, 120), [0, 5, 15, 35, 75, 115]);
+        assert_eq!(run(2, 120, 131), [120, 125], "a new game starts over");
+    }
+
+    #[test]
+    fn the_ram_alert_says_what_was_measured() {
+        let mut s = snapshot(0.0);
+        s.ram.used_pct = 92.0;
+        s.ram.top_app = None;
+        let body = |s: &Snapshot| text(AlertKind::RamPressure, s, TempUnit::C, &AlertSettings::default()).1;
+        assert_eq!(body(&s), "RAM is 92% used. Close apps you aren't using.");
+        s.ram.paging_active = true;
+        assert!(body(&s).starts_with("RAM is 92% used and Windows is reading memory back from disk."));
     }
 
     #[test]

@@ -4,11 +4,15 @@ import type { Settings } from "../bindings/Settings";
 import type { SetupReport } from "../bindings/SetupReport";
 import type { Snapshot } from "../bindings/Snapshot";
 import type { Page, SettingsSection } from "./nav";
+import type { AppAction } from "./profile";
 
 type Tooltip = { text: string; rect: DOMRect } | null;
 
 /** Start-up: nothing is shown, and nothing can be saved, until the real settings have arrived. */
 export type Boot = { status: "loading" } | { status: "ready" } | { status: "failed"; error: string };
+
+/** An app to put in a game's profile, for the user to check and save. */
+export type ProfileEdit = { gameExe: string; gameName: string; app: string; action: AppAction };
 
 type State = {
   boot: Boot;
@@ -23,6 +27,8 @@ type State = {
   settingsSection: SettingsSection;
   /** Which profile the profile editor shows: a game's process name or "*" for Default; `null` when closed. */
   profileFor: string | null;
+  /** What the profile editor was opened to add; `null` when it was just opened. */
+  profileEdit: ProfileEdit | null;
   /** The latest PC check; `null` until the first one finishes. */
   setup: SetupReport | null;
   setupError: string | null;
@@ -38,6 +44,7 @@ type State = {
   /** Opens a page; for Settings, optionally at one of its sections. */
   go: (page: Page, section?: SettingsSection) => void;
   setProfileFor: (exe: string | null) => void;
+  editProfile: (edit: ProfileEdit) => void;
   setReportId: (id: number | null) => void;
   openCompare: (a: number, b: number) => void;
   dismissReport: (id: number) => void;
@@ -53,6 +60,7 @@ export const useStore = create<State>((set) => ({
   page: "live",
   settingsSection: "general",
   profileFor: null,
+  profileEdit: null,
   setup: null,
   setupError: null,
   reportId: null,
@@ -62,7 +70,8 @@ export const useStore = create<State>((set) => ({
   tooltip: null,
   setSnapshot: (snapshot) => set({ snapshot }),
   go: (page, section) => set((s) => ({ page, settingsSection: section ?? s.settingsSection, tooltip: null })),
-  setProfileFor: (profileFor) => set({ profileFor }),
+  setProfileFor: (profileFor) => set({ profileFor, profileEdit: null }),
+  editProfile: (profileEdit) => set({ profileFor: profileEdit.gameExe, profileEdit }),
   setReportId: (reportId) => set({ reportId, compareWith: null }),
   openCompare: (reportId, compareWith) => set({ reportId, compareWith }),
   dismissReport: (dismissedReport) => set({ dismissedReport }),

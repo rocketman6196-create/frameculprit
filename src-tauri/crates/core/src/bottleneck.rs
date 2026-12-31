@@ -352,6 +352,8 @@ pub fn cause_label(kind: CauseKind) -> &'static str {
         CauseKind::DiskIo => "disk I/O",
         CauseKind::Network => "network burst",
         CauseKind::ShaderCompile => "possible shader compile",
+        CauseKind::GpuFrame => "slow on the GPU",
+        CauseKind::GameFrame => "slow in the game",
         CauseKind::Unknown => "unknown",
     }
 }
@@ -595,7 +597,7 @@ fn ram_verdict(w: &Window, share: f32) -> Verdict {
         ev(
             "Paging",
             if paging > 0.0 { format!("{:.0}% of the window", paging * 100.0) } else { "None".into() },
-            "active",
+            "1 MB/s or more with RAM 85% used",
             paging > 0.0,
         ),
         ev(
@@ -961,6 +963,13 @@ mod tests {
             v.suggestion.unwrap(),
             "Close chrome.exe (using 3.1 GB) or other apps you don't need while playing."
         );
+    }
+
+    #[test]
+    fn file_loading_with_ram_to_spare_is_not_ram_pressure() {
+        let v = fixture!("file_loading");
+        assert_eq!(v.kind, Some(VerdictKind::GpuBound));
+        assert!(v.also.iter().all(|a| !a.contains("RAM")), "{:?}", v.also);
     }
 
     #[test]

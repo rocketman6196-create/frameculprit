@@ -21,6 +21,8 @@ describe("stutter causes", () => {
   it("names the process except for shader compiles", () => {
     expect(causeLabel({ kind: "diskIo", process: "steam.exe", detail: "" })).toBe("Disk I/O · steam.exe");
     expect(causeLabel({ kind: "shaderCompile", process: "x", detail: "" })).toBe("Possible shader compile");
+    expect(causeLabel({ kind: "gpuFrame", process: null, detail: "" })).toBe("The GPU took longer");
+    expect(causeLabel({ kind: "gameFrame", process: null, detail: "" })).toBe("The game took longer");
     expect(causeLabel({ kind: "unknown", process: null, detail: "" })).toBe("Unknown cause");
     expect(causeLabel({ kind: "backgroundApp", process: "OneDrive.exe", detail: "" })).toBe("OneDrive.exe woke up");
   });

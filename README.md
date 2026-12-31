@@ -16,10 +16,10 @@ daily check for a new version on GitHub (Settings → About; can be turned off).
 FrameCulprit is free and open source under the [MIT licence](LICENSE). To build it yourself, see
 [Build and run](#build-and-run) and [Tests](#tests).
 
-> Status: **16 phases built**, version 1.3.0. Live CPU, GPU and RAM cards, game detection, live FPS with 1% / 0.1% lows, the
+> Status: **16 phases built**, version 1.4.0. Live CPU, GPU and RAM cards, game detection, live FPS with 1% / 0.1% lows, the
 > 60-second frame-time graph, the bottleneck check, stutter causes, the background apps table, the network panel,
 > the in-game overlay, per-game profiles, session reports, a per-user installer, "Start with Windows" and the PC
-> check, plus auto-update, log and crash files, Settings → About, CI, releases with signed updates (the installer itself isn't code-signed yet), the website, A/B compare of sessions, alerts, the driver FPS cap, an Xbox Game Bar widget, and recording at a frame rate you choose, with instant replay. See [docs/DECISIONS.md](docs/DECISIONS.md).
+> check, plus auto-update, log and crash files, Settings → About, CI, releases with signed updates (the installer itself isn't code-signed yet), the website, A/B compare of sessions, a timeline of each session, the apps that keep turning up at a game's stutters and its frame rate over time, alerts, the driver FPS cap, an Xbox Game Bar widget, and recording at a frame rate you choose, with instant replay. See [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Install
 
@@ -136,7 +136,7 @@ to try. It looks at a rolling 10-second window. A rule fires when it held for 6 
 |---|---|
 | Thermal throttling | CPU or GPU at its throttle point for 3+ s, or its clock more than 10% under its best this session under steady load (called a power limit when temperatures are fine) |
 | VRAM full | VRAM over 95% and at least one stutter in the last 10 s |
-| RAM pressure | RAM over 90% used, or Windows paging; names the background app using the most RAM |
+| RAM pressure | RAM over 90% used, or over 85% with Windows reading memory back from disk; names the background app using the most RAM |
 | FPS-capped | FPS within 3% of a detected cap, GPU under 90% and no core over 95% |
 | CPU-bound | GPU under 85%, below any cap, and a CPU thread near 100% (busiest core 90%+, or PresentMon showing the game's CPU work fills 90%+ of each frame) |
 | GPU-bound | GPU 95%+ and CPU under 80% |
@@ -149,7 +149,9 @@ VALORANT, CS2 and Apex, and generic ones for other games.
 **Stutter causes.** While a game runs, FrameCulprit samples every process's CPU and I/O, total CPU, disk and
 network 4 times a second. Each stutter is compared with the half-second either side of it and the 4 seconds
 before: a background app waking up, a CPU spike, a disk or network burst, or the game's own CPU jumping (labelled
-*possible* shader compile). The biggest burst wins; if nothing stands out the stutter is labelled unknown.
+*possible* shader compile). The biggest burst wins. If nothing stands out, the frame's own timings say where the time went: *the GPU took
+longer* or *the game took longer*, when that part makes up at least half of the extra time. Otherwise the stutter is
+labelled unknown.
 
 ## DLSS and Frame Generation
 
@@ -273,6 +275,27 @@ average FPS, 1% and 0.1% lows over the whole session, stutters with their causes
 RAM peak and the most common bottleneck verdict. It's compared with the previous session of the same game. A
 strip on the dashboard links to it, and the history button (clock icon) lists every session.
 
+**Session timeline.** A report also shows the session from start to end: FPS with its worst dips, CPU and GPU
+temperature, and load, with each stutter marked under the FPS graph. Hover, or focus it and use the arrow keys, to read
+the values at a moment and the cause of the nearest stutter. It holds a point a second for the first 20 minutes;
+longer sessions get wider steps, so at most 1,200 points are saved. Time when the game showed no frames, such as while
+it's minimised, is a gap. Sessions saved before this feature have none.
+
+**Games.** History → Games looks at one game's sessions together:
+
+- *Keeps turning up at stutters*: apps found at 5 or more stutters, in at least 2 of the last 10 sessions, and clearly
+  more often than at ordinary moments of the same sessions. Every two seconds FrameCulprit runs the stutter check at a
+  moment without a stutter, so an app that is always busy can be told from one that gets busy when the game
+  stutters. They're suspects, not proof. **Lower its priority** and **Close it while I play** open the game's profile
+  with the app filled in; nothing changes until you save. There is no button for Windows' own processes, services and
+  protected apps. The game's own disk loading is listed apart.
+- *Frame rate from session to session*: average FPS (rendered frames) and 1% low of up to 50 sessions, marked where the
+  driver, Windows, the game's version, the hardware or the profile changed. With 3 or more sessions on both sides of a
+  change, none of them across another change, and a difference of 10% or more that is also over twice what the sessions
+  usually differ, it says so: "since the driver changed", which doesn't mean because of it.
+
+Culprits need sessions saved by 1.4.0 or later, the graph those saved by 1.3.0 or later.
+
 Profiles and sessions are stored in `hitchwise.db` (SQLite) in `%LOCALAPPDATA%\com.hitchwise.app`.
 
 ## A/B compare
@@ -304,11 +327,11 @@ Alerts; each kind can be turned off):
 |---|---|
 | Throttling | The bottleneck check says a part is throttling (heat or power limit) |
 | VRAM full | The bottleneck check says VRAM is full and frames hitch |
-| RAM running out | The bottleneck check sees RAM pressure; names the app using the most |
+| RAM running out | The bottleneck check sees RAM pressure; says how full RAM is and names the app using the most |
 | CPU / GPU at its limit | For 5 s: CPU at 5 °C under its throttle point, GPU at its throttle point (or your own numbers) |
 | Ping / packet loss | For 5 s: ping at or above 120 ms (adjustable) or 5% loss, to the server you picked |
 
-Each kind then stays quiet for 5 minutes. **Also show a Windows notification** (off by default) sends the same text
+Each kind then stays quiet for 5 minutes, and longer after each repeat in the same game (10, 20, then 40). **Also show a Windows notification** (off by default) sends the same text
 as a notification; Windows holds notifications back during fullscreen games until you alt-tab. Alerts only reuse
 what FrameCulprit already measures.
 

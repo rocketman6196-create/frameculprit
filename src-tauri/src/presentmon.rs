@@ -19,6 +19,7 @@ use frameculprit_core::model::{CaptureState, CauseCount, FrameBatch, FramesView,
 use frameculprit_core::presentmon::{CsvSchema, PresentMonError, classify_stderr};
 use frameculprit_core::session::{FrameHistogram, add_causes};
 use frameculprit_core::stutter_match::{StutterMatcher, qpc_offset};
+use frameculprit_core::timeline::StutterLog;
 
 use crate::win::{etw, job, qpc};
 
@@ -65,6 +66,13 @@ pub struct SessionFrames {
     pub generated: u64,
     pub stutters: u32,
     pub causes: Vec<CauseCount>,
+    /// Moments without a stutter that were checked the same way, and what was busy at them.
+    pub ordinary_checks: u32,
+    pub ordinary: Vec<CauseCount>,
+    /// When each stutter was, for the report's timeline.
+    pub stutter_log: StutterLog,
+    /// The longest frame since it was last asked for.
+    worst_ms: Option<f32>,
 }
 
 pub struct FrameCapture {
@@ -198,7 +206,18 @@ impl FrameCapture {
     /// Everything captured for the current game so far, leaving an empty session behind. Call before changing
     /// the target, which would discard it.
     pub fn take_session(&self) -> SessionFrames {
-        self.shared.0.lock().map(|mut s| std::mem::take(&mut s.session)).unwrap_or_default()
+        let Ok(mut s) = self.shared.0.lock() else { return SessionFrames::default() };
+        let s = &mut *s;
+        let to_unix = s.qpc_offset.unwrap_or(0.0) + now_ms() - qpc::now_ms();
+        for mark in s.matcher.take_waiting() {
+            s.session.stutter_log.push(mark.t_ms + to_unix, mark.ms, None);
+        }
+        std::mem::take(&mut s.session)
+    }
+
+    /// The longest frame since the last call, for the report's timeline.
+    pub fn take_worst_ms(&self) -> Option<f32> {
+        self.shared.0.lock().ok().and_then(|mut s| s.session.worst_ms.take())
     }
 
     /// Frames and stutters that arrived since the last call, for the graph. Stutters are held back until
@@ -207,11 +226,22 @@ impl FrameCapture {
         let (lock, _) = &*self.shared;
         let mut s = lock.lock().ok()?;
         let s = &mut *s;
-        for mark in s.matcher.resolve(qpc::now_ms(), explain) {
+        let to_unix = s.qpc_offset.unwrap_or(0.0) + now_ms() - qpc::now_ms();
+        for mark in s.matcher.resolve(qpc::now_ms(), &explain) {
+            s.session.stutter_log.push(mark.t_ms + to_unix, mark.ms, mark.cause.as_ref());
             if let Some(c) = &mark.cause {
                 add_causes(&mut s.session.causes, &[CauseCount { kind: c.kind, process: c.process.clone(), count: 1 }]);
             }
             s.pending_stutters.push(mark);
+        }
+        // Only while the game draws: with it minimised, whatever else runs isn't what's usual while playing.
+        if s.last_frame.is_some_and(|f| f.elapsed() < Duration::from_secs(1))
+            && let Some(c) = s.matcher.ordinary(qpc::now_ms(), &explain)
+        {
+            s.session.ordinary_checks += 1;
+            if c.process.is_some() {
+                add_causes(&mut s.session.ordinary, &[CauseCount { kind: c.kind, process: c.process, count: 1 }]);
+            }
         }
         let since = s.window.latest_t().unwrap_or(0.0) - WINDOW_MS;
         s.matcher.prune(since);
@@ -425,6 +455,7 @@ fn run_capture(
             let Some(frame) = split.frame else { continue };
             s.measurer.on_frame(&frame, now_ms());
             s.session.frames.push(frame.ms);
+            s.session.worst_ms = Some(s.session.worst_ms.map_or(frame.ms, |w| w.max(frame.ms)));
             s.session.generated += frame.shown.max(1) as u64 - 1;
             let started = s.window.push(frame, record.present_mode);
             if started.is_some() {

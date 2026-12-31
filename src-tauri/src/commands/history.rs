@@ -2,9 +2,11 @@
 
 use std::sync::Arc;
 
+use frameculprit_core::insights::{self, GameInsights};
 use frameculprit_core::model::PowerPlan;
 use frameculprit_core::profile::Profile;
 use frameculprit_core::session::{SessionReport, SessionReportView};
+use frameculprit_core::timeline::Timeline;
 use tauri::State;
 
 use crate::{AppState, win};
@@ -27,6 +29,26 @@ pub async fn session_report(state: State<'_, Arc<AppState>>, id: i64) -> Result<
     let Some(report) = store.session(id).map_err(|e| e.to_string())? else { return Ok(None) };
     let previous = store.previous(&report).map_err(|e| e.to_string())?;
     Ok(Some(SessionReportView::new(report, previous)))
+}
+
+/// How a session went over time; `None` for one saved before timelines were.
+#[tauri::command]
+pub async fn session_timeline(state: State<'_, Arc<AppState>>, id: i64) -> Result<Option<Timeline>, String> {
+    let store = state.sessions.store.lock().map_err(|e| e.to_string())?;
+    store.as_ref().ok_or("Session history isn't available.")?.timeline(id).map_err(|e| e.to_string())
+}
+
+/// What keeps coming back in a game, and how its frame rate went over the latest sessions.
+#[tauri::command]
+pub async fn game_insights(state: State<'_, Arc<AppState>>, game_exe: String) -> Result<GameInsights, String> {
+    let sessions = {
+        let store = state.sessions.store.lock().map_err(|e| e.to_string())?;
+        let store = store.as_ref().ok_or("Session history isn't available.")?;
+        store.comparable_sessions(&game_exe, insights::MAX_SESSIONS).map_err(|e| e.to_string())?
+    };
+    let protected = state.settings.lock().map(|s| s.protected_apps.clone()).unwrap_or_default();
+    let processes = win::ntquery::NtQuery::new().processes().unwrap_or_default();
+    Ok(insights::insights(&sessions, |app| insights::blocked(app, &processes, &protected)))
 }
 
 #[tauri::command]

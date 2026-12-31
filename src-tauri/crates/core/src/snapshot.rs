@@ -201,11 +201,12 @@ fn ram_view(os: &OsSample, feed: &SensorFeed) -> RamView {
     let split = os.ram_split.unwrap_or(RamSplit { game_mb: None, apps_mb: 0.0, windows_mb: used / MB });
     let inv = feed.inventory.as_ref().and_then(|i| i.memory.as_ref());
     let paging = os.paging_pages_per_sec.map(ram::paging_mb_s);
+    let used_pct = if total > 0.0 { used / total * 100.0 } else { 0.0 };
 
     RamView {
         total_mb: total / MB,
         used_mb: used / MB,
-        used_pct: if total > 0.0 { used / total * 100.0 } else { 0.0 },
+        used_pct,
         free_mb: free / MB,
         game_mb: split.game_mb,
         apps_mb: split.apps_mb,
@@ -216,7 +217,7 @@ fn ram_view(os: &OsSample, feed: &SensorFeed) -> RamView {
         channel_mode: inv.and_then(|m| m.channel_mode.clone()),
         channel_mode_inferred: inv.is_some_and(|m| m.channel_mode_inferred),
         paging_mb_s: paging,
-        paging_active: paging.is_some_and(|p| p >= ram::PAGING_ACTIVE_MB_S),
+        paging_active: ram::paging_active(paging, used_pct),
         top_app: os.top_app.clone(),
     }
 }
@@ -743,7 +744,7 @@ mod tests {
     }
 
     #[test]
-    fn ram_view_uses_inventory_and_flags_paging() {
+    fn ram_view_uses_inventory_and_flags_paging_only_when_ram_is_short() {
         let os = OsSample { paging_pages_per_sec: Some(1024.0), ..os() };
         let r = SnapshotBuilder::default().build(&os, &feed()).ram;
         assert_eq!(r.total_mb, 32768.0);
@@ -752,7 +753,10 @@ mod tests {
         assert_eq!(r.kind.as_deref(), Some("DDR5"));
         assert_eq!(r.speed_mts, Some(6000));
         assert_eq!(r.paging_mb_s, Some(4.0));
-        assert!(r.paging_active);
+        assert!(!r.paging_active, "file loading: 37% used is no shortage");
         assert_eq!(r.windows_mb, 12288.0, "without a process split everything is attributed to Windows");
+
+        let short = OsSample { mem_available_bytes: os.mem_total_bytes / 10, ..os };
+        assert!(SnapshotBuilder::default().build(&short, &feed()).ram.paging_active, "the same reads at 90% used");
     }
 }

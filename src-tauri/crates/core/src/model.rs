@@ -427,7 +427,12 @@ pub enum CauseKind {
     Network,
     /// The game itself suddenly used much more CPU, the pattern of shader compilation. Always only "possible".
     ShaderCompile,
-    /// Nothing stood out in the ±500 ms around the spike.
+    /// Nothing on the PC stood out, and most of the extra time was the GPU's work on the frame. Says where the time
+    /// went, not why.
+    GpuFrame,
+    /// Nothing on the PC stood out, and most of the extra time went by before the game handed the frame over.
+    GameFrame,
+    /// Nothing stood out in the ±500 ms around the spike, nor in the frame itself.
     Unknown,
 }
 

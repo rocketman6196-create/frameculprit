@@ -6,14 +6,15 @@ import { fps } from "../lib/format";
 import { comparePair, filterSessions, gamesIn, prunePicked, togglePick, type Kind } from "../lib/history";
 import { duration, when } from "../lib/sessions";
 import { useStore } from "../lib/store";
+import { GamesView } from "../features/GameInsights";
 import { RecordingsList } from "../features/RecordingsList";
 import { Segmented, Select } from "../ui/controls";
 import { EmptyState, ErrorState, Skeleton } from "../ui/states";
 import { HistoryIcon } from "../ui/icons";
 
-type View = "sessions" | "recordings";
+type View = "sessions" | "games" | "recordings";
 
-/** Session reports, and the recordings and replay clips saved while playing. */
+/** Session reports, what they say about a game together, and the recordings and replay clips saved while playing. */
 export function HistoryPage() {
   const [view, setView] = useState<View>("sessions");
   return (
@@ -25,11 +26,12 @@ export function HistoryPage() {
           onChange={setView}
           options={[
             { value: "sessions", label: "Sessions" },
+            { value: "games", label: "Games" },
             { value: "recordings", label: "Recordings" },
           ]}
         />
       </div>
-      {view === "sessions" ? <SessionsView /> : <RecordingsList />}
+      {view === "sessions" ? <SessionsView /> : view === "games" ? <GamesView /> : <RecordingsList />}
     </>
   );
 }

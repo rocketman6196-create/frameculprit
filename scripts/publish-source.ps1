@@ -35,13 +35,24 @@ Get-ChildItem -LiteralPath $work -Force | Where-Object Name -ne '.git' | Remove-
 $tar = Join-Path $work '.git\source.tar'
 git -C $root archive --format=tar -o $tar $Ref
 if ($LASTEXITCODE -ne 0) { throw 'git archive failed' }
-tar -xf $tar -C $work
+# Windows' own tar by its full path: started from Git Bash, plain `tar` is Git's, which can't read C:\ paths.
+& "$env:SystemRoot\System32\tar.exe" -xf $tar -C $work
+if ($LASTEXITCODE -ne 0) { throw "Unpacking the source failed. Nothing was pushed. Folder: $work" }
 Remove-Item $tar
 
 git -C $work config user.name $Name
 git -C $work config user.email $Email
 git -C $work config core.autocrlf false
 git -C $work add -A
+if ($LASTEXITCODE -ne 0) { throw "git add failed. Nothing was pushed. Folder: $work" }
+
+# What goes out must be every committed file and nothing else; a half-unpacked tree would delete the rest in public.
+$expected = @(git -C $root ls-tree -r --name-only $Ref)
+$actual = @(git -C $work ls-files)
+if (-not $expected -or (Compare-Object $expected $actual)) {
+    throw "The files to publish ($($actual.Count)) aren't the committed ones ($($expected.Count)). Nothing was pushed. Folder: $work"
+}
+
 if (-not (git -C $work status --porcelain)) {
     Write-Host 'Nothing changed since the last published source.'
     Remove-Item -Recurse -Force $work

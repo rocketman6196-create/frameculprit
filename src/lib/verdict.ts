@@ -9,6 +9,8 @@ const CAUSE: Record<CauseKind, string> = {
   diskIo: "Disk I/O",
   network: "Network burst",
   shaderCompile: "Possible shader compile",
+  gpuFrame: "The GPU took longer",
+  gameFrame: "The game took longer",
   unknown: "Unknown cause",
 };
 

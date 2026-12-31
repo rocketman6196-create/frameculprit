@@ -9,6 +9,7 @@ import type { FrameBatch } from "../bindings/FrameBatch";
 import type { GpuTune } from "../bindings/GpuTune";
 import type { Link } from "../bindings/Link";
 import type { PowerPlan } from "../bindings/PowerPlan";
+import type { GameInsights } from "../bindings/GameInsights";
 import type { Profile } from "../bindings/Profile";
 import type { RecordingFile } from "../bindings/RecordingFile";
 import type { SessionReport } from "../bindings/SessionReport";
@@ -17,6 +18,7 @@ import type { Settings } from "../bindings/Settings";
 import type { SettingsPage } from "../bindings/SettingsPage";
 import type { SetupReport } from "../bindings/SetupReport";
 import type { Snapshot } from "../bindings/Snapshot";
+import type { Timeline } from "../bindings/Timeline";
 import { BackendError, errorText, rateLimiter } from "./errors";
 import { toast } from "./toast";
 
@@ -132,6 +134,18 @@ export async function listSessions(gameExe: string | null = null): Promise<Sessi
 export async function sessionReport(id: number): Promise<SessionReportView | null> {
   if (!inTauri) return (await import("./mock")).mockReportView(id);
   return call<SessionReportView | null>("session_report", { id }, QUIET);
+}
+
+/** How a session went over time; `null` for one saved before timelines were. */
+export async function sessionTimeline(id: number): Promise<Timeline | null> {
+  if (!inTauri) return (await import("./mock")).mockTimeline(id);
+  return call<Timeline | null>("session_timeline", { id }, QUIET);
+}
+
+/** What keeps coming back in a game, and how its frame rate went over its latest sessions. */
+export async function gameInsights(gameExe: string): Promise<GameInsights> {
+  if (!inTauri) return (await import("./mock")).mockInsights(gameExe);
+  return call<GameInsights>("game_insights", { gameExe }, QUIET);
 }
 
 export async function deleteSession(id: number): Promise<void> {

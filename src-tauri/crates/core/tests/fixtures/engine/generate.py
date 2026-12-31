@@ -103,6 +103,12 @@ def ram_pressure(rng, t, s):
              topApp={"name": "chrome.exe", "mb": 3174.0, "processes": 31})
 
 
+def file_loading(rng, t, s):
+    """A game streaming its world: heavy page reads, but a quarter of the RAM is free."""
+    gpu_bound(rng, t, s)
+    s.update(ramUsedPct=u(rng, 73, 77), pagingMbS=u(rng, 20, 200), pagingActive=False)
+
+
 def unclear(rng, t, s):
     s.update(avgFps=u(rng, 85, 95), gpuBusyPct=u(rng, 60, 70), cpuBusyPct=u(rng, 55, 65),
              gpuLoad=u(rng, 70, 80), cpuLoad=u(rng, 25, 35), cpuMaxCore=u(rng, 60, 75))
@@ -118,6 +124,7 @@ SCENARIOS = {
     "cpu_power_limit": cpu_power_limit,
     "vram_full": vram_full,
     "ram_pressure": ram_pressure,
+    "file_loading": file_loading,
     "unclear": unclear,
 }
 

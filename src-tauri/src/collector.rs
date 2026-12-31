@@ -349,7 +349,7 @@ fn run(app: AppHandle, state: Arc<AppState>) {
             .collect();
         snapshot.drives = drives::views(&drive_inputs, rates.as_ref(), &volume_inputs);
 
-        state.sessions.tick(&snapshot);
+        state.sessions.tick(&snapshot, state.capture.take_worst_ms());
         snapshot.session = state.sessions.status(snapshot.frames.cap_fps, snapshot.frames.avg_fps);
         snapshot.apps = apps;
         snapshot.net = net;

@@ -55,7 +55,7 @@ export const EXPLAIN = {
   ramSplit: "Game: the detected game. Apps: other programs you run. Windows: system processes, drivers and the kernel.",
   ramSpeed: "The rate your RAM transfers data, in megatransfers per second (MT/s).",
   ramFree: "Memory available right now, including cache Windows can hand back instantly.",
-  paging: "Data Windows had to read back from disk because RAM ran short. Sustained paging causes stutter.",
+  paging: "Data Windows had to read back from disk because RAM ran short (over 85% used). Sustained paging causes stutter.",
   channel: "Dual-channel doubles memory bandwidth compared with a single stick. “Likely” means Windows didn't say for sure.",
 
   peak: "Hottest reading since FrameCulprit started.",

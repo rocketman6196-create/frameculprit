@@ -29,7 +29,12 @@ avgFps: number | null,
  * Frames the game rendered a second, when Frame Generation added others. The lows, stutters and percentiles are
  * of these frames.
  */
-renderedFps: number | null, low1Fps: number | null, low01Fps: number | null, stutters: number, causes: Array<CauseCount>, cpuPeakC: number | null, gpuPeakC: number | null, ramPeakMb: number | null, ramPeakPct: number | null, gameRamPeakMb: number | null, 
+renderedFps: number | null, low1Fps: number | null, low01Fps: number | null, stutters: number, causes: Array<CauseCount>, 
+/**
+ * How many moments without a stutter were checked the same way, and what was busy at them. An app counts as a
+ * culprit only if it's found at stutters clearly more often than here. 0 on sessions saved before 1.4.0.
+ */
+ordinaryChecks: number, ordinary: Array<CauseCount>, cpuPeakC: number | null, gpuPeakC: number | null, ramPeakMb: number | null, ramPeakPct: number | null, gameRamPeakMb: number | null, 
 /**
  * The verdict shown for the most seconds, and for what share of them.
  */

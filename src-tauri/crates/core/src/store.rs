@@ -7,8 +7,9 @@ use rusqlite::{Connection, OptionalExtension, params};
 use crate::dlss::{DlssMode, DlssResult};
 use crate::profile::Profile;
 use crate::session::SessionReport;
+use crate::timeline::Timeline;
 
-const SCHEMA_VERSION: i32 = 3;
+const SCHEMA_VERSION: i32 = 4;
 
 pub struct Store {
     conn: Connection,
@@ -72,13 +73,27 @@ impl Store {
             conn.execute_batch(&format!("BEGIN IMMEDIATE; {add} PRAGMA user_version = 2; COMMIT;"))?;
         }
         if version < 3 {
-            conn.execute_batch(&format!(
+            conn.execute_batch(
                 "BEGIN IMMEDIATE;
                  CREATE TABLE IF NOT EXISTS dlss_results (
                     game_exe TEXT NOT NULL,
                     mode TEXT NOT NULL,
                     result TEXT NOT NULL,
                     PRIMARY KEY (game_exe, mode)
+                 );
+                 PRAGMA user_version = 3;
+                 COMMIT;",
+            )?;
+        }
+        if version < 4 {
+            // Apart from the reports, so the history list stays quick to read. `started_ms` ties a timeline to its
+            // session: a version before this one deletes only the session, and SQLite may use its id again.
+            conn.execute_batch(&format!(
+                "BEGIN IMMEDIATE;
+                 CREATE TABLE IF NOT EXISTS timelines (
+                    session_id INTEGER PRIMARY KEY,
+                    started_ms REAL NOT NULL,
+                    timeline TEXT NOT NULL
                  );
                  PRAGMA user_version = {SCHEMA_VERSION};
                  COMMIT;",
@@ -87,14 +102,37 @@ impl Store {
         Ok(Self { conn })
     }
 
-    /// Saves a finished session and returns it with its id.
-    pub fn add_session(&self, report: &SessionReport) -> rusqlite::Result<SessionReport> {
-        let json = serde_json::to_string(report).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
-        self.conn.execute(
+    /// Saves a finished session, with how it went over time if that was recorded, and returns it with its id.
+    pub fn add_session(&self, report: &SessionReport, timeline: Option<&Timeline>) -> rusqlite::Result<SessionReport> {
+        let json = to_json(report)?;
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute(
             "INSERT INTO sessions (game_exe, started_ms, report, kind) VALUES (?1, ?2, ?3, ?4)",
             params![report.game_exe, report.started_ms, json, report.kind.as_str()],
         )?;
-        Ok(SessionReport { id: self.conn.last_insert_rowid(), ..report.clone() })
+        let id = tx.last_insert_rowid();
+        if let Some(t) = timeline {
+            tx.execute(
+                "INSERT OR REPLACE INTO timelines (session_id, started_ms, timeline) VALUES (?1, ?2, ?3)",
+                params![id, report.started_ms, to_json(t)?],
+            )?;
+        }
+        tx.commit()?;
+        Ok(SessionReport { id, ..report.clone() })
+    }
+
+    /// How a session went over time; `None` for one saved before 1.4.0.
+    pub fn timeline(&self, session_id: i64) -> rusqlite::Result<Option<Timeline>> {
+        let json = self
+            .conn
+            .query_row(
+                "SELECT t.timeline FROM timelines t JOIN sessions s ON s.id = t.session_id
+                 WHERE t.session_id = ?1 AND t.started_ms = s.started_ms",
+                params![session_id],
+                |r| r.get::<_, String>(0),
+            )
+            .optional()?;
+        Ok(json.and_then(|j| serde_json::from_str(&j).ok()))
     }
 
     /// Newest first, optionally for one game.
@@ -104,6 +142,20 @@ impl Store {
         )?;
         let rows = stmt.query_map(params![game_exe.map(str::to_ascii_lowercase), limit], row_to_report)?;
         Ok(rows.filter_map(Result::ok).flatten().collect())
+    }
+
+    /// The latest sessions of a game whose stutters and lows can be compared, oldest first. Before 1.3.0 every
+    /// generated frame could count as a stutter; reports from since then have a `renderedFps` key.
+    pub fn comparable_sessions(&self, game_exe: &str, limit: u32) -> rusqlite::Result<SessionList> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, report FROM sessions
+             WHERE game_exe = ?1 AND kind = 'session' AND instr(report, '\"renderedFps\":') > 0
+             ORDER BY started_ms DESC LIMIT ?2",
+        )?;
+        let rows = stmt.query_map(params![game_exe.to_ascii_lowercase(), limit], row_to_report)?;
+        let mut list: SessionList = rows.filter_map(Result::ok).flatten().collect();
+        list.reverse();
+        Ok(list)
     }
 
     pub fn session(&self, id: i64) -> rusqlite::Result<Option<SessionReport>> {
@@ -127,7 +179,10 @@ impl Store {
     }
 
     pub fn delete_session(&self, id: i64) -> rusqlite::Result<()> {
-        self.conn.execute("DELETE FROM sessions WHERE id = ?1", params![id]).map(|_| ())
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute("DELETE FROM timelines WHERE session_id = ?1", params![id])?;
+        tx.execute("DELETE FROM sessions WHERE id = ?1", params![id])?;
+        tx.commit()
     }
 
     /// The DLSS comparison of one game, in the order the modes are shown.
@@ -141,7 +196,7 @@ impl Store {
 
     /// Keeps the newest measurement of each mode.
     pub fn save_dlss_result(&self, game_exe: &str, result: &DlssResult) -> rusqlite::Result<()> {
-        let json = serde_json::to_string(result).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+        let json = to_json(result)?;
         self.conn
             .execute(
                 "INSERT INTO dlss_results (game_exe, mode, result) VALUES (?1, ?2, ?3)
@@ -174,7 +229,7 @@ impl Store {
             self.conn.execute("DELETE FROM profiles WHERE game_exe = ?1", params![p.game_exe])?;
             return Ok(p);
         }
-        let json = serde_json::to_string(&p).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+        let json = to_json(&p)?;
         self.conn.execute(
             "INSERT INTO profiles (game_exe, profile) VALUES (?1, ?2)
              ON CONFLICT (game_exe) DO UPDATE SET profile = excluded.profile",
@@ -182,6 +237,10 @@ impl Store {
         )?;
         Ok(p)
     }
+}
+
+fn to_json(value: &impl serde::Serialize) -> rusqlite::Result<String> {
+    serde_json::to_string(value).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))
 }
 
 /// A report that no longer parses (from a newer version, say) is skipped rather than failing the whole list.
@@ -208,8 +267,8 @@ mod tests {
         // The first connection stays open, so its rows are in the write-ahead log and not in the main file:
         // the state the database is in while the app runs, and after it was killed.
         let open = Store::open(&from).unwrap();
-        open.add_session(&report("a.exe", 1.0, 60.0)).unwrap();
-        open.add_session(&report("a.exe", 2.0, 70.0)).unwrap();
+        open.add_session(&report("a.exe", 1.0, 60.0), None).unwrap();
+        open.add_session(&report("a.exe", 2.0, 70.0), None).unwrap();
         Store::export(&from, &to).unwrap();
         assert_eq!(Store::open(&to).unwrap().sessions(None, 10).unwrap().len(), 2);
         assert!(Store::export(&from, &to).is_err(), "an existing file is never overwritten");
@@ -231,7 +290,7 @@ mod tests {
         .unwrap();
         let store = Store::init(conn).expect("opens");
         assert_eq!(version(&store), SCHEMA_VERSION);
-        store.add_session(&report("a.exe", 1.0, 60.0)).expect("usable");
+        store.add_session(&report("a.exe", 1.0, 60.0), None).expect("usable");
     }
 
     #[test]
@@ -245,7 +304,7 @@ mod tests {
         .unwrap();
         let store = Store::init(conn).expect("opens");
         assert_eq!(version(&store), SCHEMA_VERSION);
-        store.add_session(&report("a.exe", 1.0, 60.0)).expect("the new column is there");
+        store.add_session(&report("a.exe", 1.0, 60.0), None).expect("the new column is there");
         assert_eq!(version(&Store::open_in_memory().unwrap()), SCHEMA_VERSION, "a new database starts current");
     }
 
@@ -276,11 +335,32 @@ mod tests {
     }
 
     #[test]
+    fn only_sessions_since_1_3_0_are_comparable() {
+        let s = Store::open_in_memory().unwrap();
+        let old = serde_json::to_string(&report("cs2.exe", 1.0, 60.0)).unwrap().replace("\"renderedFps\":null,", "");
+        s.conn
+            .execute("INSERT INTO sessions (game_exe, started_ms, report) VALUES ('cs2.exe', 1.0, ?1)", params![old])
+            .unwrap();
+        for t in [2.0, 3.0, 4.0] {
+            s.add_session(&report("cs2.exe", t, 60.0), None).unwrap();
+        }
+        s.add_session(&report("r5apex.exe", 5.0, 60.0), None).unwrap();
+        s.add_session(
+            &SessionReport { kind: crate::session::ReportKind::Benchmark, ..report("cs2.exe", 6.0, 60.0) },
+            None,
+        )
+        .unwrap();
+        let times = |n| s.comparable_sessions("CS2.exe", n).unwrap().iter().map(|r| r.started_ms).collect::<Vec<_>>();
+        assert_eq!(times(10), [2.0, 3.0, 4.0]);
+        assert_eq!(times(2), [3.0, 4.0], "the latest ones, oldest first");
+    }
+
+    #[test]
     fn stores_sessions_and_finds_the_previous_one() {
         let s = Store::open_in_memory().unwrap();
-        let a = s.add_session(&report("cs2.exe", 1000.0, 200.0)).unwrap();
-        s.add_session(&report("r5apex.exe", 2000.0, 140.0)).unwrap();
-        let c = s.add_session(&report("cs2.exe", 3000.0, 230.0)).unwrap();
+        let a = s.add_session(&report("cs2.exe", 1000.0, 200.0), None).unwrap();
+        s.add_session(&report("r5apex.exe", 2000.0, 140.0), None).unwrap();
+        let c = s.add_session(&report("cs2.exe", 3000.0, 230.0), None).unwrap();
         assert!(c.id > a.id);
 
         assert_eq!(s.sessions(None, 10).unwrap().len(), 3);
@@ -299,9 +379,9 @@ mod tests {
         let s = Store::open_in_memory().unwrap();
         let bench =
             |t: f64| SessionReport { kind: crate::session::ReportKind::Benchmark, ..report("cs2.exe", t, 250.0) };
-        let b1 = s.add_session(&bench(1000.0)).unwrap();
-        let session = s.add_session(&report("cs2.exe", 2000.0, 200.0)).unwrap();
-        let b2 = s.add_session(&bench(3000.0)).unwrap();
+        let b1 = s.add_session(&bench(1000.0), None).unwrap();
+        let session = s.add_session(&report("cs2.exe", 2000.0, 200.0), None).unwrap();
+        let b2 = s.add_session(&bench(3000.0), None).unwrap();
         assert_eq!(s.previous(&b2).unwrap().unwrap().id, b1.id);
         assert!(s.previous(&session).unwrap().is_none(), "a session skips benchmarks");
         assert_eq!(s.session(b2.id).unwrap().unwrap().kind, crate::session::ReportKind::Benchmark);
@@ -320,7 +400,7 @@ mod tests {
         conn.execute("INSERT INTO sessions (game_exe, started_ms, report) VALUES ('cs2.exe', 1.0, ?1)", params![old])
             .unwrap();
         let s = Store::init(conn).unwrap();
-        let newer = s.add_session(&report("cs2.exe", 2.0, 120.0)).unwrap();
+        let newer = s.add_session(&report("cs2.exe", 2.0, 120.0), None).unwrap();
         assert_eq!(s.previous(&newer).unwrap().unwrap().avg_fps, Some(100.0), "old rows count as sessions");
     }
 
@@ -345,6 +425,44 @@ mod tests {
         assert_eq!(version(&s), SCHEMA_VERSION);
         assert_eq!(s.sessions(None, 10).unwrap()[0].rendered_fps, None);
         assert!(s.dlss_results("cs2.exe").unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_version_three_database_gains_the_timelines() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE sessions (id INTEGER PRIMARY KEY, game_exe TEXT NOT NULL, started_ms REAL NOT NULL, report TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'session');
+             CREATE TABLE profiles (game_exe TEXT PRIMARY KEY, profile TEXT NOT NULL);
+             CREATE TABLE dlss_results (game_exe TEXT NOT NULL, mode TEXT NOT NULL, result TEXT NOT NULL, PRIMARY KEY (game_exe, mode));
+             PRAGMA user_version = 3;",
+        )
+        .unwrap();
+        let old = serde_json::to_string(&report("cs2.exe", 1.0, 100.0)).unwrap();
+        conn.execute("INSERT INTO sessions (game_exe, started_ms, report) VALUES ('cs2.exe', 1.0, ?1)", params![old])
+            .unwrap();
+        let s = Store::init(conn).unwrap();
+        assert_eq!(version(&s), SCHEMA_VERSION);
+        let old = &s.sessions(None, 10).unwrap()[0];
+        assert_eq!(s.timeline(old.id).unwrap(), None, "a session from before has none");
+        s.add_session(&report("cs2.exe", 2.0, 100.0), Some(&Timeline::default())).unwrap();
+    }
+
+    #[test]
+    fn a_timeline_is_saved_and_deleted_with_its_session() {
+        let s = Store::open_in_memory().unwrap();
+        let t = Timeline { step_s: 2, fps: vec![Some(60.5), None], ..Default::default() };
+        let a = s.add_session(&report("a.exe", 1.0, 60.0), Some(&t)).unwrap();
+        assert_eq!(s.timeline(a.id).unwrap(), Some(t.clone()));
+        s.delete_session(a.id).unwrap();
+        // SQLite gives the freed id to the next session, which must not inherit the timeline.
+        let b = s.add_session(&report("a.exe", 2.0, 60.0), None).unwrap();
+        assert_eq!((b.id, s.timeline(b.id).unwrap()), (a.id, None));
+
+        // Deleted by 1.3.0, which doesn't know the table, and the id used again.
+        let c = s.add_session(&report("a.exe", 3.0, 60.0), Some(&t)).unwrap();
+        s.conn.execute("DELETE FROM sessions WHERE id = ?1", params![c.id]).unwrap();
+        let d = s.add_session(&report("a.exe", 4.0, 60.0), None).unwrap();
+        assert_eq!((d.id, s.timeline(d.id).unwrap()), (c.id, None));
     }
 
     #[test]
@@ -392,7 +510,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("frameculprit-store-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("hitchwise.db");
-        Store::open(&path).unwrap().add_session(&report("cs2.exe", 1.0, 1.0)).unwrap();
+        Store::open(&path).unwrap().add_session(&report("cs2.exe", 1.0, 1.0), None).unwrap();
         assert_eq!(Store::open(&path).unwrap().sessions(None, 5).unwrap().len(), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -6,7 +6,7 @@ export type Page = "live" | "background" | "history" | "tuning" | "check" | "rec
 export const PAGES: { id: Page; label: string; title: string; about: string }[] = [
   { id: "live", label: "Live", title: "Live", about: "Frame rate, temperatures and what is holding the game back, right now." },
   { id: "background", label: "Background", title: "Background", about: "What else is using your PC: apps, the network and the drives." },
-  { id: "history", label: "History", title: "History", about: "A report for every game session, and your recordings and replay clips." },
+  { id: "history", label: "History", title: "History", about: "A report for every game session, what they show together, and your recordings and replay clips." },
   { id: "tuning", label: "Tuning", title: "Tuning", about: "Fan curves, and your graphics card's power limit and clock offsets." },
   { id: "check", label: "PC check", title: "PC check", about: "Settings outside your games that cost frame rate or smoothness." },
   { id: "recording", label: "Recording", title: "Recording", about: "Record your game, save instant replays, and choose how clips are made." },

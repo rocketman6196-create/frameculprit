@@ -4,6 +4,7 @@ import type { DlssMode } from "../bindings/DlssMode";
 import type { DlssResult } from "../bindings/DlssResult";
 import type { DlssStatus } from "../bindings/DlssStatus";
 import type { AppRow } from "../bindings/AppRow";
+import type { GameInsights } from "../bindings/GameInsights";
 import type { Profile } from "../bindings/Profile";
 import type { RecordingFile } from "../bindings/RecordingFile";
 import type { SessionReport } from "../bindings/SessionReport";
@@ -13,6 +14,7 @@ import type { Settings } from "../bindings/Settings";
 import type { SetupReport } from "../bindings/SetupReport";
 import type { FrameBatch } from "../bindings/FrameBatch";
 import type { Snapshot } from "../bindings/Snapshot";
+import type { Timeline } from "../bindings/Timeline";
 import type { StutterCause } from "../bindings/StutterCause";
 import type { FanSet } from "../bindings/FanSet";
 import type { TuningStatus } from "../bindings/TuningStatus";
@@ -310,6 +312,8 @@ function mockSession(id: number, daysAgo: number, minutes: number, avg: number, 
     low01Fps: low1 * 0.6,
     stutters,
     causes: stutters ? [{ kind: "diskIo", process: "steam.exe", count: Math.ceil(stutters / 2) }, { kind: "unknown", process: null, count: Math.floor(stutters / 2) }] : [],
+    ordinaryChecks: minutes * 28,
+    ordinary: [],
     cpuPeakC: 78,
     gpuPeakC: gpuPeak,
     ramPeakMb: 15_800,
@@ -405,6 +409,66 @@ export const mockSessions: SessionReport[] = [
   { ...mockSession(2, 1, 95, 211, 176, 14, 80), gameExe: "cs2.exe" },
   { ...mockSession(1, 4, 63, 142, 104, 3, 81), id: 1, gameExe: "r5apex.exe", gameName: "Apex Legends", verdict: "cpuBound", verdictShare: 0.64 },
 ];
+
+/** Counter-Strike has ten sessions with a driver update among them; Apex too few to say anything. */
+export function mockInsights(gameExe: string): GameInsights {
+  const none = { shifts: [], culprits: [], loading: null, usuallyBusy: [] };
+  if (gameExe !== "cs2.exe") return { ...none, checkedSessions: 1, trend: [{ id: 1, startedMs: Date.now() - 4 * 86_400_000, fps: 142, low1Fps: 104, changes: [] }] };
+  const low = [201, 196, 204, 199, 207, 176, 170, 181, 176, 173];
+  return {
+    checkedSessions: 10,
+    trend: low.map((low1Fps, i) => ({
+      id: [2, 3, 5][i % 3]!,
+      startedMs: Date.now() - (10 - i) * 86_400_000 * 1.3,
+      fps: 240 + ((i * 37) % 11) - 5,
+      low1Fps,
+      changes: i === 5 ? ["Graphics driver: 32.0.15.6094 → 32.0.15.6614"] : i === 8 ? ["Game version: 1.40.2.6 → 1.40.2.7"] : [],
+    })),
+    shifts: [{ id: 3, what: ["Graphics driver"], metric: "1% low", before: 201, after: 176, sessionsBefore: 5, sessionsAfter: 3 }],
+    culprits: [
+      { name: "msedge.exe", stutters: 18, sessions: 4, byChance: 2.6, blocked: null },
+      { name: "chrome.exe", stutters: 9, sessions: 3, byChance: 1.1, blocked: null },
+      { name: "nvcontainer.exe", stutters: 7, sessions: 3, byChance: 0.3, blocked: "windows" },
+      { name: "Discord.exe", stutters: 5, sessions: 2, byChance: 0.8, blocked: "protected" },
+    ],
+    loading: { name: "Counter-Strike 2", stutters: 12, sessions: 5, byChance: 2, blocked: null },
+    usuallyBusy: ["Code.exe", "steamwebhelper.exe"],
+  };
+}
+
+/** A session over time: warm-up, a loading screen, a rough patch, and stutters. The oldest sessions have none. */
+export function mockTimeline(id: number): Timeline | null {
+  const r = mockSessions.find((s) => s.id === id);
+  if (!r || id <= 1) return null;
+  const stepS = Math.max(1, Math.ceil(r.durationS / 1200));
+  const n = Math.floor(r.durationS / stepS);
+  const wave = (i: number, k: number) => Math.sin(i / k) + Math.sin(i / (k * 2.7) + 1);
+  const at = (f: (i: number, p: number) => number | null) => Array.from({ length: n }, (_, i) => f(i, i / n));
+  const loading = (p: number) => p > 0.42 && p < 0.44;
+  const rough = (p: number) => p > 0.7 && p < 0.8;
+  const avg = r.avgFps ?? 200;
+  const kinds = ["diskIo", "gpuFrame", "unknown", "backgroundApp"] as const;
+  const stutters = Array.from({ length: r.stutters }, (_, i) => ({
+    atS: r.durationS * (i % 2 ? 0.7 + (0.1 * i) / r.stutters : (i + 0.5) / r.stutters),
+    ms: 24 + ((i * 37) % 70),
+    kind: kinds[i % 4]!,
+    process: i % 4 === 0 ? "steam.exe" : i % 4 === 3 ? "OneDrive.exe" : null,
+  })).sort((a, b) => a.atS - b.atS);
+  const worst = new Map<number, number>();
+  for (const s of stutters) worst.set(Math.floor(s.atS / stepS), Math.max(s.ms, worst.get(Math.floor(s.atS / stepS)) ?? 0));
+  return {
+    stepS,
+    fps: at((i, p) => (loading(p) ? null : Math.round((avg + wave(i, 9) * 12) * (rough(p) ? 0.7 : 1)))),
+    worstMs: at((i, p) => (loading(p) ? null : (worst.get(i) ?? (1000 / avg) * (rough(p) ? 1.8 : 1.25 + 0.2 * wave(i, 3))))),
+    cpuC: at((i, p) => Math.round(52 + 24 * Math.min(1, p * 8) + wave(i, 15))),
+    gpuC: at((i, p) => Math.round(45 + 29 * Math.min(1, p * 5) + wave(i, 21))),
+    cpuPct: at((i, p) => Math.round(loading(p) ? 70 : 41 + wave(i, 5) * 5)),
+    gpuPct: at((i, p) => Math.round(loading(p) ? 12 : 94 + wave(i, 7) * 2)),
+    vramMb: at((_, p) => Math.round(5200 + 1600 * Math.min(1, p * 3))),
+    ramMb: at((_, p) => Math.round(14_000 + 1800 * p)),
+    stutters,
+  };
+}
 
 export function mockReportView(id: number, compareWith: number | null = null): SessionReportView | null {
   const report = mockSessions.find((s) => s.id === id);

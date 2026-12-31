@@ -629,6 +629,12 @@ section {
 .tile .shot.w-584 {
   max-width: 584px;
 }
+.tile .shot.w-648 {
+  max-width: 648px;
+}
+.tile .shot.w-944 {
+  max-width: 944px;
+}
 /* Full-width tiles with the text beside the picture. */
 .tile.side {
   display: grid;

@@ -9,6 +9,7 @@ import { useSettings, useStore } from "../lib/store";
 import { Modal } from "../ui/Modal";
 import { Tile } from "../ui/primitives";
 import { PercentileChart } from "./PercentileChart";
+import { SessionTimeline } from "./SessionTimeline";
 import { errorText, reported } from "../lib/errors";
 
 /** A session report (or a benchmark run saved before 1.2.0), compared with the previous run of the same game (or a run picked for A/B). */
@@ -106,6 +107,8 @@ export function ReportDialog() {
           />
         </div>
       )}
+
+      {!bench && <SessionTimeline id={r.id} stutters={r.stutters} unit={unit} />}
 
       <dl className="status-list report-list">
         {r.stutters > 0 && !bench && (

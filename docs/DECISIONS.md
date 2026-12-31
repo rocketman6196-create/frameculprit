@@ -905,3 +905,66 @@ Agreed before Phase 1 (2026-10-17). Each entry says what we chose and why.
 - **Checked live** with a stand-in for PresentMon that plays made-up frames, modelled on the history: 41 / 69 / 109 FPS measured for frames
   of 24.5 ms, 14.5 ms and 18.3 ms with one generated each; the pattern from the user's history reads 51 = 20 + 31 with
   3 stutters. Not yet checked with a real game.
+
+## RAM pressure and unknown stutters (2026-12-31, after 1.3.0)
+
+- **Why**: the development PC's 25 saved sessions. "RAM pressure" was the top verdict in 10 of them and the log had 137 RAM
+  alerts, yet RAM peaked at 69 to 83 %. In the three long sessions since 1.3.0, 235 of 462 stutters were "unknown".
+- **RAM pressure came from `Pages Input/sec` alone.** The counter also counts ordinary file reads (opening programs,
+  mapped files), which a game that streams its world does all the time. It now needs 85 % of RAM in use as well
+  (`ram::paging_active`); over 90 % still counts by itself. The verdict outranks CPU and GPU, so false ones hid the
+  real answer. Not proven: that every one of those verdicts was false. No raw recording of those sessions exists.
+- **Unknown stutters use the frame's own timings** (`frames::SlowPart`): the GPU's work, or the time until the game
+  handed the frame over, when it makes up at least half of the extra time. The GPU's slowest of the frame and the
+  two before it counts, since the CPU runs ahead, and it is asked first, since a game waiting for it looks busy.
+  It says where the time went, not why, and is only used when nothing on the PC stood out.
+- **A version before this one skips sessions saved with the new causes** (`row_to_report`), without losing them.
+- **Alerts back off** within one game: 5, 10, 20, then 40 minutes.
+- **Checked live** with a stand-in for PresentMon. It also showed a limit that was there before: on a busy PC, a stutter
+  that nothing caused can be put down to an app that happened to wake up in the same second.
+
+## Session timeline (2026-12-31, after 1.3.0)
+
+- **What is kept** (`core/timeline.rs`): FPS, the worst frame, CPU and GPU temperature and load, VRAM and RAM. One point
+  a second; when there are more than 1,200, neighbours are merged and the step doubles. Merging averages FPS
+  and load, and keeps the worst frame and the highest temperature and memory use, so a dip or a peak never disappears.
+  Memory and file size stay small however long the session is.
+- **Stutters are kept apart from the points**, with their time, length and cause: the 1,000 longest, and the report's
+  own count for the total.
+- **No frames is a gap, not 0 FPS.** One second missed because the app's own tick came late is filled in with the second
+  before it (without its worst frame), or every session would seem to have holes. Only while the step is one second.
+- **Its own table** (`timelines`, schema version 4), so the History list doesn't load it. Saved in one transaction with
+  the session and deleted with it. It also stores the session's start time: 1.3.0 can delete a session without knowing
+  about timelines, and SQLite may give that number to a new one.
+- **Three graphs on one time axis**, not one with several scales. Colour still means status only: the GPU is a solid
+  line, the CPU a dashed one.
+- **Checked live** with the stand-in for PresentMon: stutters land where they were made.
+- **Footprint** beside 1.3.0 (release builds, stand-in game, no admin, three 14 s runs each): 134 to 137 MB minimised and
+  156 to 163 MB with the dashboard open, the same as 1.3.0. CPU varied more between runs (0.63 to 1.07 % open) than
+  between the versions.
+
+## Culprits and trends (2026-12-31, after 1.3.0)
+
+- **Being busy at a stutter isn't enough to be named.** The live tests of the two parts before this one blamed about half
+  of the stutters of a stand-in game, which nothing on the PC had caused, on apps that happened to be active. A list of
+  repeat culprits would have collected exactly those. So the same check also runs at an ordinary moment every two seconds
+  (`StutterMatcher::ordinary`): 3 seconds back, only while the game draws, at least 1.5 seconds from any stutter. A
+  report stores how many moments were checked and what was busy at them.
+- **An app is listed** (`core/insights.rs`) with 5 stutters or more in at least 2 of the last 10 sessions, at least twice as many as
+  its share of ordinary moments gives, and further from that than chance wanders (two standard deviations of a
+  count). Chance is worked out per session, with one extra hit added so that a few checks aren't taken for "never".
+  Apps that fail only the comparison are named as "not suspects", since a report does show them.
+- **Sessions before 1.4.0 can't name culprits**, having nothing to compare with. They do count for the graph, from 1.3.0 on:
+  before that, generated frames counted as stutters and spoiled the lows. The report's `renderedFps` key tells.
+- **Causes of single stutters stay as they were**: the best match at that moment. Only the list over sessions is stricter.
+- **A shift in frame rate** needs 3 sessions on each side, compared up to the next change, 10 % between the middle ones, and
+  more than twice the usual distance from the middle. The last rule is there because the 1% low of one game here went
+  from 22 to 53 FPS within three sessions with nothing changed. The wording is "since", never "because of".
+- **Average FPS in the graph is of rendered frames**, or switching Frame Generation on would look like a faster PC.
+- **The buttons only fill in the profile editor.** Close means "until the game ends", so the app comes back. A game
+  without its own profile starts from a copy of Default, also when opened from the top bar; an empty one replaced the
+  Default settings for that game without saying so. The driver's FPS cap isn't copied, since it's set per game.
+- **Checked live** (release build, stand-in for PresentMon, two small helper apps): an app busy only at stutters was listed
+  after two sessions, 24 of 24 stutters with 2 expected by chance. One busy for 150 ms of every 1.2 s wasn't: in a
+  session where nothing caused the stutters it was blamed for 4 of 12, but also found at 6 of 12 ordinary moments.
+  Footprint: 0.30 % CPU and 130 MB minimised, 0.69 % and 165 MB open. Not yet checked with a real game.

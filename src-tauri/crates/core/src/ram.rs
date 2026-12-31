@@ -50,8 +50,12 @@ pub fn is_windows_process(p: &ProcessInfo) -> bool {
     if p.pid <= 4 || p.session_id == 0 {
         return true;
     }
-    let name = p.name.to_ascii_lowercase();
-    WINDOWS_PROCESSES.contains(&name.as_str())
+    is_windows_name(&p.name)
+}
+
+/// A process name that is part of Windows, for one that isn't running now.
+pub fn is_windows_name(name: &str) -> bool {
+    WINDOWS_PROCESSES.contains(&name.to_ascii_lowercase().as_str())
 }
 
 /// Game and Apps are the private working sets of those processes. Windows is everything else that is in use:
@@ -110,8 +114,16 @@ pub fn paging_mb_s(pages_input_per_sec: f64) -> f32 {
     (pages_input_per_sec.max(0.0) * 4096.0 / MB) as f32
 }
 
-/// Below this, page reads are normal background noise (apps loading files) rather than RAM pressure.
+/// Below this, page reads are normal background noise rather than RAM pressure.
 pub const PAGING_ACTIVE_MB_S: f32 = 1.0;
+/// Windows' counter doesn't say why a page was read. Opening a file or starting a program counts too, and a game that
+/// streams its world does that all the time. So reads only mean a shortage when little RAM is left.
+pub const PAGING_MIN_USED_PCT: f32 = 85.0;
+
+/// Whether Windows is reading memory back because RAM ran short.
+pub fn paging_active(mb_s: Option<f32>, used_pct: f32) -> bool {
+    used_pct >= PAGING_MIN_USED_PCT && mb_s.is_some_and(|p| p >= PAGING_ACTIVE_MB_S)
+}
 
 #[cfg(test)]
 mod tests {
@@ -194,5 +206,13 @@ mod tests {
     fn paging_converts_pages_to_megabytes() {
         assert_eq!(paging_mb_s(256.0), 1.0);
         assert_eq!(paging_mb_s(-5.0), 0.0);
+    }
+
+    #[test]
+    fn page_reads_only_count_as_paging_when_ram_is_nearly_full() {
+        assert!(!paging_active(Some(200.0), 81.0), "a game loading files with RAM to spare");
+        assert!(paging_active(Some(1.0), 85.0));
+        assert!(!paging_active(Some(0.9), 95.0), "background noise");
+        assert!(!paging_active(None, 95.0));
     }
 }

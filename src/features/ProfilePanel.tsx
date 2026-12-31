@@ -4,6 +4,7 @@ import type { FanSet } from "../bindings/FanSet";
 import type { OverlayPreset } from "../bindings/OverlayPreset";
 import type { PowerPlan } from "../bindings/PowerPlan";
 import type { Profile } from "../bindings/Profile";
+import { DEFAULT, profileToEdit, withApp } from "../lib/profile";
 import { driverCapStatus, getProfiles, listPowerPlans, runningApps, saveProfile, setDriverCap } from "../lib/backend";
 import { useStore } from "../lib/store";
 import { PRESET_LABEL } from "../overlay/model";
@@ -13,17 +14,13 @@ import { NumberField } from "../ui/fields";
 import { ErrorState, Skeleton } from "../ui/states";
 import { errorText } from "../lib/errors";
 
-const DEFAULT = "*";
 const NO_SETS: FanSet[] = [];
-
-function empty(gameExe: string): Profile {
-  return { gameExe, closeApps: [], closeUntilEnd: [], lowerPriority: [], powerPlan: null, overlayPreset: null, fpsCap: null, driverCap: false, fanSet: null };
-}
 
 /** What happens when a game starts: apps to close, priorities, power plan, overlay layout and FPS cap. */
 export function ProfilePanel({ gameExe, gameName }: { gameExe: string | null; gameName: string | null }) {
   const target = useStore((s) => s.profileFor);
   const setTarget = useStore((s) => s.setProfileFor);
+  const edit = useStore((s) => s.profileEdit);
   const fanSets = useStore((s) => (s.snapshot?.tuning.enabled ? s.snapshot.tuning.fanSets : NO_SETS));
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [draft, setDraft] = useState<Profile | null>(null);
@@ -67,13 +64,14 @@ export function ProfilePanel({ gameExe, gameName }: { gameExe: string | null; ga
         setProfiles(p);
         setPlans(pl);
         setApps(a);
-        setDraft(p.find((x) => x.gameExe === target) ?? empty(target));
+        const start = profileToEdit(p, target);
+        setDraft(edit?.gameExe === target ? withApp(start, edit.app, edit.action) : start);
       })
       .catch((e) => live && setLoadError(errorText(e)));
     return () => {
       live = false;
     };
-  }, [target, attempt]);
+  }, [target, edit, attempt]);
 
   if (target == null) return null;
   const close = () => setTarget(null);
@@ -89,8 +87,9 @@ export function ProfilePanel({ gameExe, gameName }: { gameExe: string | null; ga
     );
   }
 
-  const name = (exe: string) => (exe === DEFAULT ? "Default" : exe === gameExe ? (gameName ?? exe) : exe);
-  const choices = [...new Set([DEFAULT, ...(gameExe ? [gameExe] : []), ...profiles.map((p) => p.gameExe)])];
+  const name = (exe: string) => (exe === DEFAULT ? "Default" : exe === gameExe ? (gameName ?? exe) : exe === edit?.gameExe ? edit.gameName : exe);
+  const choices = [...new Set([DEFAULT, target, ...(gameExe ? [gameExe] : []), ...profiles.map((p) => p.gameExe)])];
+  const isNew = !profiles.some((p) => p.gameExe === target);
   const set = (patch: Partial<Profile>) => {
     setDraft({ ...draft, ...patch });
     setSaved(null);
@@ -164,6 +163,15 @@ export function ProfilePanel({ gameExe, gameName }: { gameExe: string | null; ga
           the following without asking each time, and undoes all of it when the game ends. Protected apps are never
           closed.
         </p>
+        {edit?.gameExe === target && saved == null && (
+          <p role="note">
+            {edit.action === "lower" ? `${edit.app} is filled in under Lower their priority.` : `${edit.app} is filled in under Close until the game ends.`} Nothing
+            changes until you press Save profile.
+          </p>
+        )}
+        {isNew && target !== DEFAULT && profiles.some((p) => p.gameExe === DEFAULT) && (
+          <p className="muted">This game has no profile of its own yet, so this starts as a copy of Default.</p>
+        )}
       </section>
 
       <datalist id={listId}>

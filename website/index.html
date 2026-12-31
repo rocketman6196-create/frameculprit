@@ -69,7 +69,7 @@
       <div class="hero">
         <div class="wrap hero-grid">
           <div class="hero-copy">
-            <a class="news" href="#recording"><span class="news-tag">New</span> Record your game at 15 to 240 FPS <span aria-hidden="true">→</span></a>
+            <a class="news" href="#sessions"><span class="news-tag">New</span> Find the apps that keep turning up at stutters <span aria-hidden="true">→</span></a>
             <p class="eyebrow">Free for Windows 10 and 11</p>
             <h1>Know <em>why</em> your game stutters.</h1>
             <p class="lead">
@@ -138,7 +138,7 @@
             </li>
             <li>
               <h3>It explains</h3>
-              <p>A verdict on what limits your frame rate, how sure it is, and a cause next to each stutter on the graph.</p>
+              <p>A verdict on what limits your frame rate, how sure it is, and what was going on at each stutter on the graph.</p>
             </li>
             <li>
               <h3>It tells you what to change</h3>
@@ -199,11 +199,12 @@
               <div class="tile-copy split">
                 <div>
                   <p class="eyebrow">Frame-time graph</p>
-                  <h3>A cause for every stutter</h3>
+                  <h3>What was going on at each stutter</h3>
                 </div>
                 <p>
-                  The graph marks each stutter and names what happened around it: a background app waking up, a disk or
-                  network burst, a CPU spike, or a possible shader compile. Frame times come from Intel PresentMon, with
+                  The graph marks each stutter and names what stood out around it: a background app waking up, a disk or
+                  network burst, a CPU spike, or a possible shader compile. If nothing did, it says whether the GPU or the
+                  game took longer, or that the cause is unknown. Frame times come from Intel PresentMon, with
                   FPS, 1% and 0.1% lows over the last 60 seconds.
                 </p>
               </div>
@@ -215,6 +216,49 @@
                   height="564"
                   loading="lazy"
                   alt="Frame-time graph of the last 60 seconds. Six stutters are marked; one is labelled 'Disk I/O · steam.exe' and another 'OneDrive.exe woke up'."
+                />
+              </div>
+            </article>
+
+            <article class="tile span-6 side flip">
+              <div class="tile-copy">
+                <p class="eyebrow">Session timeline</p>
+                <h3>See when it went wrong</h3>
+                <p>
+                  Every report shows the session from start to end: FPS with its worst dips, temperatures and load, and a
+                  mark for each stutter. Point at any moment to see what was going on.
+                </p>
+              </div>
+              <img
+                class="shot w-648"
+                src="assets/img/timeline.webp"
+                width="1296"
+                height="911"
+                loading="lazy"
+                alt="Timeline of a 42-minute session: FPS, temperature and load over the same time, with stutters marked under the FPS graph. The line is at a stutter caused by OneDrive.exe waking up, during a stretch of lower FPS."
+              />
+            </article>
+
+            <article class="tile span-6" id="sessions">
+              <div class="tile-copy split">
+                <div>
+                  <p class="eyebrow">Over many sessions</p>
+                  <h3>The apps that keep turning up at stutters</h3>
+                </div>
+                <p>
+                  One stutter proves little. Over your last ten sessions, FrameCulprit lists the apps that were busy at
+                  stutters clearly more often than at other times, and helps you close them or lower their priority. It
+                  also shows if your FPS moved after a new driver, Windows build or game update.
+                </p>
+              </div>
+              <div class="shot-scroll">
+                <img
+                  class="shot w-944"
+                  src="assets/img/culprits.webp"
+                  width="1888"
+                  height="944"
+                  loading="lazy"
+                  alt="List of apps found at stutters in Counter-Strike 2: msedge.exe at 18 stutters in 4 of 10 sessions, where chance would give about 3, with buttons to lower its priority or close it while playing. Below it chrome.exe, nvcontainer.exe and Discord.exe, and two busy apps marked as not suspects."
                 />
               </div>
             </article>
@@ -295,7 +339,7 @@
             </div>
             <div class="card">
               <h3>Session reports</h3>
-              <p>After each game: average FPS, lows, stutters and their causes, peak temperatures, compared with your last session.</p>
+              <p>After each game: average FPS, lows, stutters, peak temperatures and a timeline, compared with your last session.</p>
             </div>
             <div class="card">
               <h3>Compare two sessions</h3>
@@ -474,7 +518,8 @@
               <tbody>
                 <tr><td>FPS, 1% and 0.1% lows, frame-time graph</td><td class="ok">Yes</td><td>Yes</td></tr>
                 <tr><td>Says what limits your FPS, and what to change</td><td class="ok">Yes</td><td>No</td></tr>
-                <tr><td>Names the cause of each stutter</td><td class="ok">Yes</td><td>No</td></tr>
+                <tr><td>Names the likely cause of a stutter</td><td class="ok">Yes</td><td>No</td></tr>
+                <tr><td>Shows which apps keep turning up at stutters, session after session</td><td class="ok">Yes</td><td>No</td></tr>
                 <tr><td>Finds background apps that hurt your game</td><td class="ok">Yes</td><td>No</td></tr>
                 <tr><td>Checks Windows and BIOS settings (XMP, refresh rate, PCIe)</td><td class="ok">Yes</td><td>No</td></tr>
                 <tr><td>Works without injecting into the game</td><td class="ok">Yes</td><td>Often not</td></tr>

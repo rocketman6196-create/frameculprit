@@ -20,6 +20,10 @@ pub const RECENT_MS: f64 = 10_000.0;
 const STUTTER_MERGE_MS: f64 = 100.0;
 /// Frames used for the running median.
 const MEDIAN_FRAMES: usize = 120;
+/// A slow part of a frame explains a stutter when it makes up at least this share of the extra time.
+const SLOW_PART_SHARE: f32 = 0.5;
+/// The GPU works on a frame after the CPU did, so its slow frame can hold up one of the next two.
+const GPU_LAG_FRAMES: usize = 2;
 /// Frames needed before the median (and therefore stutter detection) is trusted.
 const MEDIAN_MIN_FRAMES: usize = 30;
 
@@ -111,6 +115,17 @@ pub struct Stutter {
     pub t_ms: f64,
     pub ms: f32,
     pub median_ms: f32,
+    /// Where most of the extra time went, when the frame's own timings show it.
+    pub slow: Option<SlowPart>,
+}
+
+/// The part of a frame that took much longer than usual.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SlowPart {
+    /// The GPU's work on the frame.
+    Gpu { ms: f32, usual_ms: f32 },
+    /// Everything between the start of the frame and the game handing it to Windows, waiting included.
+    Game { ms: f32, usual_ms: f32 },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -194,7 +209,8 @@ impl FrameWindow {
             return None;
         }
 
-        let s = Stutter { t_ms: frame.t_ms, ms: frame.ms, median_ms: median };
+        let slow = self.slow_part(frame, frame.ms - median);
+        let s = Stutter { t_ms: frame.t_ms, ms: frame.ms, median_ms: median, slow };
         if let Some(last) = self.stutters.back_mut()
             && s.t_ms - last.t_ms < STUTTER_MERGE_MS
         {
@@ -205,6 +221,24 @@ impl FrameWindow {
         }
         self.stutters.push_back(s);
         Some(s)
+    }
+
+    /// Which part of a slow frame took the extra time. The GPU is asked first: a game that waits for it can look busy
+    /// itself, but not the other way round.
+    fn slow_part(&mut self, frame: &Frame, extra_ms: f32) -> Option<SlowPart> {
+        let recent = || self.frames.iter().rev().take(MEDIAN_FRAMES);
+        let explains = |ms: f32, usual: f32| ms - usual >= extra_ms * SLOW_PART_SHARE;
+
+        let gpu = recent().take(GPU_LAG_FRAMES).filter_map(|f| f.gpu_busy_ms).chain(frame.gpu_busy_ms).reduce(f32::max);
+        let usual = median(recent().filter_map(|f| f.gpu_busy_ms), &mut self.scratch);
+        if let (Some(ms), Some(usual_ms)) = (gpu, usual)
+            && explains(ms, usual_ms)
+        {
+            return Some(SlowPart::Gpu { ms, usual_ms });
+        }
+        let usual_ms = median(recent().filter_map(|f| f.cpu_busy_ms), &mut self.scratch)?;
+        let ms = frame.cpu_busy_ms?;
+        explains(ms, usual_ms).then_some(SlowPart::Game { ms, usual_ms })
     }
 
     pub fn stutters(&self) -> impl DoubleEndedIterator<Item = &Stutter> {
@@ -412,6 +446,40 @@ mod tests {
         let s = w.stats().unwrap();
         assert!(s.low1_fps.is_some());
         assert_eq!(s.low01_fps, None, "0.1% low needs 1000 frames");
+    }
+
+    #[test]
+    fn a_stutter_says_which_part_of_the_frame_was_slow() {
+        // 200 frames of 10 ms (GPU 8 ms, game 6 ms), then the frames given as (frame, GPU, game); the last stutters.
+        let slow = |tail: &[(f32, f32, f32)]| {
+            let mut w = FrameWindow::default();
+            let mut t = 0.0;
+            let mut last = None;
+            for (ms, gpu, cpu) in std::iter::repeat_n(&(10.0, 8.0, 6.0), 200).chain(tail) {
+                t += *ms as f64;
+                let f = Frame { cpu_busy_ms: Some(*cpu), ..frame(t, *ms, *gpu) };
+                last = w.push(f, PresentMode::IndependentFlip);
+            }
+            last.expect("the last frame stutters").slow
+        };
+        assert_eq!(slow(&[(60.0, 55.0, 6.0)]), Some(SlowPart::Gpu { ms: 55.0, usual_ms: 8.0 }));
+        assert_eq!(slow(&[(60.0, 8.0, 58.0)]), Some(SlowPart::Game { ms: 58.0, usual_ms: 6.0 }));
+        assert_eq!(
+            slow(&[(10.0, 55.0, 6.0), (10.0, 8.0, 6.0), (60.0, 8.0, 58.0)]),
+            Some(SlowPart::Gpu { ms: 55.0, usual_ms: 8.0 }),
+            "the GPU's slow frame came two earlier and the game waited for it"
+        );
+        assert_eq!(slow(&[(60.0, 12.0, 12.0)]), None, "neither took half of the extra time");
+    }
+
+    #[test]
+    fn no_timings_means_no_slow_part() {
+        let mut w = FrameWindow::default();
+        for i in 0..200 {
+            w.push(Frame::new(i as f64 * 10.0, 10.0), PresentMode::IndependentFlip);
+        }
+        let s = w.push(Frame::new(2_060.0, 60.0), PresentMode::IndependentFlip).expect("a stutter");
+        assert_eq!(s.slow, None);
     }
 
     #[test]

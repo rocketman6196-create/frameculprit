@@ -62,7 +62,8 @@
   font-size: var(--text-md);
   color: var(--muted);
 }
-.pct-chart .key {
+.pct-chart .key,
+.timeline .key {
   display: inline-block;
   width: 16px;
   height: 0;
@@ -70,11 +71,84 @@
   vertical-align: middle;
   border-top: 2.5px solid var(--accent);
 }
-.pct-chart .key.a {
+.pct-chart .key.a,
+.timeline .key.a {
   margin-left: 0;
 }
-.pct-chart .key.b {
+.pct-chart .key.b,
+.timeline .key.b {
   border-top: 2.5px dashed var(--muted);
+}
+
+/* A session from start to end: graphs over the same time, and the values at the moment pointed at. */
+.timeline {
+  margin: 0;
+}
+.timeline-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 2px var(--space-3);
+  /* Always the height of three lines, so the graph doesn't move under the pointer. */
+  height: calc(3 * 1.5 * var(--text-md) + 4px);
+  overflow: hidden;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--text);
+}
+.timeline-plot {
+  border-radius: var(--radius-sm);
+  cursor: crosshair;
+}
+.timeline svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+.timeline text {
+  fill: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+.timeline text.name {
+  fill: var(--text-2);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+}
+.timeline .grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.timeline .line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.timeline .line.a {
+  stroke: var(--accent);
+}
+.timeline .line.b {
+  stroke: var(--muted);
+  stroke-dasharray: 5 3;
+}
+.timeline .dips {
+  stroke: var(--accent);
+  stroke-width: 1;
+  opacity: 0.35;
+}
+.timeline .stutters {
+  stroke: var(--warn);
+  stroke-width: 1.5;
+}
+.timeline .now {
+  stroke: var(--text);
+  stroke-width: 1;
+}
+.timeline figcaption {
+  margin-top: var(--space-1);
+  font-size: var(--text-md);
+  color: var(--muted);
 }
 
 .changes {

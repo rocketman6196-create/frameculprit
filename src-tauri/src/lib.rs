@@ -331,6 +331,8 @@ pub fn run() {
             commands::apps::running_apps,
             commands::history::list_sessions,
             commands::history::session_report,
+            commands::history::session_timeline,
+            commands::history::game_insights,
             commands::history::delete_session,
             commands::history::compare_reports,
             commands::history::reveal_report_file,

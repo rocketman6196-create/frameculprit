@@ -64,12 +64,16 @@ tall enough (about 3200 px) that the graph is inside it, or it comes out blank. 
 frame-time graph until its labels name causes and don't overlap. The hero is `?shot` at 1440 × 1284 and 2400/1440
 density.
 
+`timeline.webp` is the `.timeline` of the third session's report with 14 px around it (`?nogame&admin`, History, 1440 px
+wide), with the pointer on a stutter that names an app. `culprits.webp` is the first `.section` of History → Games at
+1040 px wide. Both are at twice the pixel density.
+
 The recording pictures: `rec-strip.webp` is the `.rec-strip` element of `http://localhost:1420/?admin&rec`, and
 `rec-rate.webp` the "Frame rate" section of the Recording page (Ctrl+6), both at twice the pixel density. The
 strip is at 1440 px wide; the frame rate at 856 px, where the menu folds to icons and the section is 760 px across,
 so its text stays readable on the site.
 
-Feature tiles show each card no larger than it appears in the app (`w-417`, `w-519`, `w-584` in `site.css` hold the
+Feature tiles show each card no larger than it appears in the app (`w-417` to `w-944` in `site.css` hold the
 widths); a new picture needs its own width class if it should keep that rule.
 
 After changing `src/styles/tokens.css` or the fonts, run `scripts\sync-website.ps1`.

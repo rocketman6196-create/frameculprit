@@ -11,6 +11,7 @@ use ts_rs::TS;
 
 use crate::bottleneck::cause_label;
 use crate::model::{CauseCount, Snapshot, VerdictKind, VerdictState};
+use crate::timeline::{StutterLog, Timeline, TimelineBuilder};
 
 /// Sessions shorter than this aren't saved: alt-tabbing through a launcher isn't a session.
 pub const MIN_SESSION_S: f64 = 60.0;
@@ -152,6 +153,12 @@ pub struct SessionReport {
     pub low01_fps: Option<f32>,
     pub stutters: u32,
     pub causes: Vec<CauseCount>,
+    /// How many moments without a stutter were checked the same way, and what was busy at them. An app counts as a
+    /// culprit only if it's found at stutters clearly more often than here. 0 on sessions saved before 1.4.0.
+    #[serde(default)]
+    pub ordinary_checks: u32,
+    #[serde(default)]
+    pub ordinary: Vec<CauseCount>,
     pub cpu_peak_c: Option<f32>,
     pub gpu_peak_c: Option<f32>,
     pub ram_peak_mb: Option<f32>,
@@ -191,6 +198,7 @@ pub struct SessionRecorder {
     ram_peak_pct: Option<f32>,
     game_ram_peak: Option<f32>,
     verdicts: HashMap<VerdictKind, u32>,
+    timeline: TimelineBuilder,
 }
 
 fn max(a: Option<f32>, b: Option<f32>) -> Option<f32> {
@@ -201,7 +209,9 @@ fn max(a: Option<f32>, b: Option<f32>) -> Option<f32> {
 }
 
 impl SessionRecorder {
-    pub fn tick(&mut self, s: &Snapshot) {
+    /// Adds one second. `worst_ms` is the longest frame since the last call.
+    pub fn tick(&mut self, s: &Snapshot, worst_ms: Option<f32>) {
+        self.timeline.tick(s, worst_ms);
         self.cpu_peak = max(self.cpu_peak, s.cpu.temp_c.value);
         self.gpu_peak = max(self.gpu_peak, s.gpu.as_ref().and_then(|g| g.temp_c.value));
         self.ram_peak_mb = max(self.ram_peak_mb, Some(s.ram.used_mb));
@@ -210,6 +220,11 @@ impl SessionRecorder {
         if let (VerdictState::Ready, Some(k)) = (s.verdict.state, s.verdict.kind) {
             *self.verdicts.entry(k).or_default() += 1;
         }
+    }
+
+    /// How the session went over time, for the graphs in its report.
+    pub fn timeline(&self, stutters: StutterLog) -> Option<Timeline> {
+        self.timeline.finish(stutters)
     }
 
     /// The report, given the capture's frame data for the whole session: `frames` are the rendered ones, and
@@ -327,14 +342,27 @@ pub fn compare(cur: &SessionReport, prev: &SessionReport) -> Vec<Comparison> {
     lines
 }
 
-/// What changed between two runs besides the game itself: driver, Windows, game version, hardware, profile.
+/// One thing that was different about a run: "Graphics driver", from what, to what.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Change {
+    pub what: &'static str,
+    pub before: String,
+    pub after: String,
+}
+
+/// What changed between two runs, one line each: "Graphics driver: 566.36 -> 572.16".
 pub fn changes(cur: &SessionReport, prev: &SessionReport) -> Vec<String> {
+    changed(cur, prev).into_iter().map(|c| format!("{}: {} \u{2192} {}", c.what, c.before, c.after)).collect()
+}
+
+/// What changed between two runs besides the game itself: driver, Windows, game version, hardware, profile.
+pub fn changed(cur: &SessionReport, prev: &SessionReport) -> Vec<Change> {
     let mut out = Vec::new();
-    let mut line = |what: &str, a: &Option<String>, b: &Option<String>| {
+    let mut line = |what: &'static str, a: &Option<String>, b: &Option<String>| {
         if let (Some(now), Some(before)) = (a, b)
             && now != before
         {
-            out.push(format!("{what}: {before} \u{2192} {now}"));
+            out.push(Change { what, before: before.clone(), after: now.clone() });
         }
     };
     line("Graphics card", &cur.env.gpu, &prev.env.gpu);
@@ -344,7 +372,7 @@ pub fn changes(cur: &SessionReport, prev: &SessionReport) -> Vec<String> {
     line("Game version", &cur.env.game_version, &prev.env.game_version);
     if cur.profile != prev.profile {
         let name = |p: &Option<String>| p.clone().unwrap_or_else(|| "none".into());
-        out.push(format!("Profile: {} \u{2192} {}", name(&prev.profile), name(&cur.profile)));
+        out.push(Change { what: "Profile", before: name(&prev.profile), after: name(&cur.profile) });
     }
     out
 }

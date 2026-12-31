@@ -175,11 +175,12 @@ impl GameSessions {
         }
     }
 
-    pub fn tick(&self, snapshot: &Snapshot) {
+    /// Once a second while a game runs; `worst_ms` is the longest frame since the last call.
+    pub fn tick(&self, snapshot: &Snapshot, worst_ms: Option<f32>) {
         if let Ok(mut i) = self.inner.lock()
             && let Some(r) = i.running.as_mut()
         {
-            r.recorder.tick(snapshot);
+            r.recorder.tick(snapshot, worst_ms);
             if let Some(rows) = r.sensors.as_mut() {
                 rows.push(SensorRow::from_snapshot(snapshot));
             }
@@ -212,6 +213,9 @@ impl GameSessions {
             return;
         }
         report.env = r.env;
+        report.ordinary_checks = frames.ordinary_checks;
+        report.ordinary = frames.ordinary;
+        let timeline = r.recorder.timeline(frames.stutter_log);
         if let Some(rows) = r.sensors.filter(|rows| !rows.is_empty()) {
             let stamp = file_timestamp((report.started_ms / 1000.0) as u64);
             match crate::win::folders::documents("Sessions") {
@@ -225,8 +229,12 @@ impl GameSessions {
                 Err(e) => log::warn!("{e}"),
             }
         }
-        let saved =
-            self.store.lock().ok().and_then(|s| s.as_ref().and_then(|s| s.add_session(&report).ok())).unwrap_or(report);
+        let saved = self
+            .store
+            .lock()
+            .ok()
+            .and_then(|s| s.as_ref().and_then(|s| s.add_session(&report, timeline.as_ref()).ok()))
+            .unwrap_or(report);
         if let Ok(mut i) = self.inner.lock() {
             i.last_report = Some(saved.clone());
         }

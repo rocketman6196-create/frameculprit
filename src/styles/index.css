@@ -17,6 +17,7 @@
 @import "./features/banner.css";
 @import "./features/sessions.css";
 @import "./features/reports.css";
+@import "./features/insights.css";
 @import "./features/clips.css";
 @import "./features/graph.css";
 @import "./features/bottleneck.css";

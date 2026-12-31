@@ -53,7 +53,7 @@ describe("ProfilePanel", () => {
     vi.mocked(saveProfile).mockReset().mockImplementation((p) => Promise.resolve(p));
     vi.mocked(setDriverCap).mockReset().mockResolvedValue("The driver caps it at 141 FPS.");
     vi.mocked(driverCapStatus).mockReset().mockResolvedValue({ supported: true, current: null, message: null });
-    useStore.setState({ profileFor: null, snapshot: null });
+    useStore.setState({ profileFor: null, profileEdit: null, snapshot: null });
   });
   afterEach(cleanup);
 
@@ -104,6 +104,18 @@ describe("ProfilePanel", () => {
     await save();
     expect(saveProfile).toHaveBeenCalledWith(profile({ fpsCap: null, driverCap: false }));
     expect(setDriverCap).toHaveBeenCalledWith(GAME, null);
+  });
+
+  it("fills in a culprit on top of Default, and saves nothing by itself", async () => {
+    const std = profile({ gameExe: "*", closeApps: ["Spotify.exe"], fpsCap: null });
+    vi.mocked(getProfiles).mockResolvedValue([std]);
+    render(<ProfilePanel gameExe={null} gameName={null} />);
+    await act(async () => useStore.getState().editProfile({ gameExe: "sample.exe", gameName: "Sample Game", app: "msedge.exe", action: "lower" }));
+    expect(screen.getByRole("note").textContent).toContain("msedge.exe is filled in under Lower their priority");
+    expect((screen.getByRole("combobox", { name: "Profile" }) as HTMLSelectElement).selectedOptions[0]?.textContent).toBe("Sample Game");
+    expect(saveProfile).not.toHaveBeenCalled();
+    await save();
+    expect(saveProfile).toHaveBeenCalledWith({ ...std, gameExe: "sample.exe", lowerPriority: ["msedge.exe"] });
   });
 
   it("says why nothing was saved", async () => {

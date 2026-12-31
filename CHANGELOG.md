@@ -3,6 +3,26 @@
 Each version's section becomes its release notes and what the in-app update banner links to. Write for players:
 what changed for them, not how.
 
+## 1.4.0 - 2026-12-31
+
+- **Which app keeps causing your stutters?** History has a new page, Games. It lists the apps that keep turning up when
+  a game stutters, for example "msedge.exe: 18 stutters in 4 of 10 sessions", and one button puts an app in that game's
+  profile, to lower its priority or close it while you play. An app that's just always busy isn't listed. It needs two
+  sessions played with this version.
+- **Your frame rate from session to session**, on the same page, with a line where the graphics driver, Windows, the game
+  or its profile changed, and a sentence when the FPS is clearly different since.
+- **A game's first own profile starts as a copy of Default.** It used to start empty, so saving it dropped your Default
+  settings for that game.
+- **See how the whole session went.** A session's report now has a timeline: FPS with its worst dips, temperatures and
+  load from start to end, with every stutter marked. Move the mouse over it, or use the arrow keys, to read the values
+  at any moment and what caused the stutter there. Sessions saved before this version have no timeline.
+- **"RAM pressure" no longer cries wolf.** It could show while a quarter of your RAM was free, just because the game was
+  loading files, and it hid what was really holding the frame rate back. Now RAM has to be nearly full. Sessions saved
+  before keep their old verdict.
+- **Fewer stutters end as "unknown".** When nothing else on the PC explains one, FrameCulprit looks at the frame itself
+  and says whether the GPU or the game took longer.
+- The RAM alert says how full RAM is, and an alert that keeps coming back in one game does so less and less often.
+
 ## 1.3.0 - 2026-12-19
 
 - **FPS without DLSS, with DLSS, and with Frame Generation, side by side.** The Live page has a new DLSS comparison:
