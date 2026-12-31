@@ -52,7 +52,7 @@ impl FrameHistogram {
 
     /// Exact: frames over the time they took.
     pub fn avg_fps(&self) -> Option<f32> {
-        (self.total_ms > 0.0).then(|| (self.frames as f64 * 1000.0 / self.total_ms) as f32)
+        (self.total_ms > 0.0).then_some((self.frames as f64 * 1000.0 / self.total_ms) as f32)
     }
 
     /// Nearest-rank percentile of frame time, at the bucket's geometric middle.
@@ -185,7 +185,7 @@ pub struct SessionReport {
 
 impl SessionReport {
     pub fn stutters_per_hour(&self) -> Option<f32> {
-        (self.frames > 0 && self.duration_s > 0.0).then(|| self.stutters as f32 / (self.duration_s / 3600.0) as f32)
+        (self.frames > 0 && self.duration_s > 0.0).then_some(self.stutters as f32 / (self.duration_s / 3600.0) as f32)
     }
 }
 

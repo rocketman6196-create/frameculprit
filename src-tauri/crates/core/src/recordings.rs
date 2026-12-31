@@ -118,7 +118,7 @@ fn mvhd_in<R: Read + Seek>(r: &mut R, mut at: u64, end: u64) -> Option<f64> {
                 r.read_exact(&mut b).ok()?;
                 (u32::from_be_bytes(b[8..12].try_into().ok()?), u32::from_be_bytes(b[12..16].try_into().ok()?) as u64)
             };
-            return (timescale > 0).then(|| duration as f64 / timescale as f64);
+            return (timescale > 0).then_some(duration as f64 / timescale as f64);
         }
         at += size;
     }

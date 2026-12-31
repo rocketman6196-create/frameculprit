@@ -102,7 +102,7 @@ pub fn views(
                 write_mb_s: rate.map(|r| (r.write_bps.max(0.0) / MB) as f32),
                 active_pct: rate.map(|r| r.busy_pct.clamp(0.0, 100.0) as f32),
                 used_gb: (total > 0).then(|| ((total - free.min(total)) as f64 / GB) as f32),
-                total_gb: (total > 0).then(|| (total as f64 / GB) as f32),
+                total_gb: (total > 0).then_some((total as f64 / GB) as f32),
             }
         })
         .collect()

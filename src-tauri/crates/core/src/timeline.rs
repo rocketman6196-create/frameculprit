@@ -65,7 +65,7 @@ impl Mean {
     }
 
     fn get(self) -> Option<f32> {
-        (self.n > 0).then(|| self.sum / self.n as f32)
+        (self.n > 0).then_some(self.sum / self.n as f32)
     }
 }
 

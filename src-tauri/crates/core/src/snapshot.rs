@@ -394,7 +394,7 @@ fn gpu_rank(g: &GpuInventory) -> u8 {
         "intel"
             if words.iter().any(|w| {
                 (3..=4).contains(&w.len())
-                    && matches!(w.as_bytes()[0], b'A' | b'B' | b'C')
+                    && matches!(w.as_bytes()[0], b'A'..=b'C')
                     && w[1..].bytes().all(|b| b.is_ascii_digit())
             }) =>
         {

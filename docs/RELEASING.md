@@ -60,6 +60,9 @@ offers it, because GitHub's `latest` skips pre-releases; testers install it by h
 **A broken release**: publish a fixed version with a higher number. Deleting a release doesn't help users who
 already updated, and installed copies only move forward.
 
+**Rust version**: the workflows use a fixed one. Before pushing, run Clippy with the same version, since a newer one is
+stricter: `cargo +1.101.0 clippy --workspace --all-targets -- -D warnings` in `src-tauri`.
+
 ## Release from this PC
 
 Until `RELEASES_TOKEN` is set, CI can't publish, so a release is built and published here. It is the same build
